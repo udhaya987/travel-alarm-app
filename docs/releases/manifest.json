@@ -1,0 +1,17 @@
+{
+  "app_name": "Travel Alarm",
+  "latest_version": "1.0.0",
+  "build_number": 1,
+  "minimum_supported_version": "1.0.0",
+  "release_date": "2026-12-11",
+  "download_url": "https://travel-alarm-app-uk-93db.vercel.app/releases/travel-alarm.apk",
+  "sha256": "fee9d6c9f21de372625fcba679c2c5a46406d49ae013c0021cd00d1acef81227",
+  "file_size": "58 KB",
+  "force_update": false,
+  "release_notes": [
+    "Native Android AlarmManager exact scheduling with boot recovery",
+    "Foreground GPS location service with Haversine geofence detection",
+    "Lock-screen ringing UI with customizable ringtones, vibration, and snooze",
+    "In-app SHA-256 verified update manifest support"
+  ]
+}
