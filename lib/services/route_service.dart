@@ -42,7 +42,24 @@ class RouteService {
       final googleResults = await _searchGooglePlaces(trimmed);
       if (googleResults.isNotEmpty) return googleResults;
     }
-    return _searchNominatim(trimmed);
+
+    // Query both free OpenStreetMap geocoders (Photon + Nominatim) scoped to India
+    final results = await Future.wait([
+      _searchPhotonIndia(trimmed),
+      _searchNominatimIndia(trimmed),
+    ]);
+
+    final merged = <Destination>[];
+    final seenCoords = <String>{};
+    for (final list in results) {
+      for (final d in list) {
+        final key = '${d.latitude.toStringAsFixed(3)}_${d.longitude.toStringAsFixed(3)}';
+        if (seenCoords.add(key)) {
+          merged.add(d);
+        }
+      }
+    }
+    return merged.take(15).toList();
   }
 
   Future<List<Destination>> _searchGooglePlaces(String query) async {
@@ -76,15 +93,71 @@ class RouteService {
     }
   }
 
-  Future<List<Destination>> _searchNominatim(String query) async {
+  Future<List<Destination>> _searchPhotonIndia(String query) async {
+    try {
+      final uri = Uri.https(
+        'photon.komoot.io',
+        '/api',
+        {
+          'q': query,
+          'limit': '12',
+          'lang': 'en',
+          'bbox': '68.1,6.5,97.4,35.7',
+        },
+      );
+      final res = await _client.get(
+        uri,
+        headers: {'User-Agent': 'TravelAlarmApp/1.0 (Flutter)'},
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return const [];
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final features = body['features'] as List<dynamic>? ?? const [];
+      return features.map((item) {
+        final f = item as Map<String, dynamic>;
+        final props = (f['properties'] as Map<String, dynamic>?) ?? const {};
+        final coords = ((f['geometry'] as Map<String, dynamic>)['coordinates'] as List<dynamic>);
+        final lon = (coords[0] as num).toDouble();
+        final lat = (coords[1] as num).toDouble();
+        final name = (props['name'] as String?)?.trim();
+        final subParts = <String>[
+          if ((props['locality'] as String?)?.trim().isNotEmpty == true)
+            (props['locality'] as String).trim(),
+          if ((props['city'] as String?)?.trim().isNotEmpty == true)
+            (props['city'] as String).trim(),
+          if ((props['district'] as String?)?.trim().isNotEmpty == true)
+            (props['district'] as String).trim(),
+          if ((props['state'] as String?)?.trim().isNotEmpty == true)
+            (props['state'] as String).trim(),
+        ];
+        final title = (name != null && name.isNotEmpty)
+            ? name
+            : (subParts.isNotEmpty ? subParts.first : query);
+        final subtitle = subParts.where((p) => p != title).take(3).join(', ');
+        return Destination(
+          id: 'photon_${props['osm_id'] ?? '${lat}_$lon'}',
+          name: title,
+          subtitle: subtitle.isEmpty ? 'India' : subtitle,
+          latitude: lat,
+          longitude: lon,
+          category: DestinationCategory.transit,
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<Destination>> _searchNominatimIndia(String query) async {
     try {
       final uri = Uri.https(
         'nominatim.openstreetmap.org',
         '/search',
         {
           'format': 'json',
-          'limit': '8',
+          'limit': '12',
           'addressdetails': '1',
+          'countrycodes': 'in',
+          'accept-language': 'en',
           'q': query,
         },
       );
@@ -111,6 +184,46 @@ class RouteService {
       }).toList();
     } catch (_) {
       return const [];
+    }
+  }
+
+  Future<Destination?> reverseGeocode(double lat, double lon) async {
+    try {
+      final uri = Uri.https(
+        'nominatim.openstreetmap.org',
+        '/reverse',
+        {
+          'format': 'json',
+          'lat': lat.toString(),
+          'lon': lon.toString(),
+          'zoom': '16',
+          'addressdetails': '1',
+          'accept-language': 'en',
+        },
+      );
+      final res = await _client.get(
+        uri,
+        headers: {'User-Agent': 'TravelAlarmApp/1.0 (Flutter)'},
+      ).timeout(const Duration(seconds: 6));
+      if (res.statusCode != 200) return null;
+      final map = jsonDecode(res.body) as Map<String, dynamic>;
+      final display = (map['display_name'] as String?) ?? '';
+      if (display.isEmpty) return null;
+      final parts = display.split(',');
+      final title = parts.first.trim();
+      final subtitle = parts.skip(1).take(3).join(', ').trim();
+      return Destination(
+        id: 'pin_${lat.toStringAsFixed(5)}_${lon.toStringAsFixed(5)}',
+        name: title.isEmpty
+            ? 'Pinned Stop (${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)})'
+            : title,
+        subtitle: subtitle.isEmpty ? 'Selected on OpenStreetMap' : subtitle,
+        latitude: lat,
+        longitude: lon,
+        category: DestinationCategory.custom,
+      );
+    } catch (_) {
+      return null;
     }
   }
 

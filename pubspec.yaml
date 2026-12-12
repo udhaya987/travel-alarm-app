@@ -1,7 +1,7 @@
 name: travel_alarm_app
 description: "Travel Alarm - Never Miss Your Destination. GPS-driven destination wake-up alarm."
 publish_to: 'none'
-version: 1.3.3+11
+version: 1.3.4+12
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

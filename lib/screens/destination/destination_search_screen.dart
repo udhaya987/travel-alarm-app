@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -25,11 +26,33 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
   List<Destination> _results = const [];
   bool _searching = false;
   String? _error;
+  Timer? _debounce;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onQueryChanged(String value) {
+    setState(() {});
+    _debounce?.cancel();
+    final q = value.trim();
+    if (q.length < 2) {
+      if (q.isEmpty) {
+        setState(() {
+          _results = const [];
+          _error = null;
+        });
+      }
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      if (mounted && _controller.text.trim() == q) {
+        _performSearch();
+      }
+    });
   }
 
   Future<void> _performSearch() async {
@@ -90,7 +113,7 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
                             )
                           : null,
                     ),
-                    onChanged: (_) => setState(() {}),
+                    onChanged: _onQueryChanged,
                   ),
                 ),
                 const SizedBox(width: 8),

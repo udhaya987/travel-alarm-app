@@ -55,20 +55,25 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
     }
   }
 
-  void _onTapMap(LatLng latLng) {
-    final dest = Destination(
+  Future<void> _onTapMap(LatLng latLng) async {
+    final initialDest = Destination(
       id: 'pin_${latLng.latitude.toStringAsFixed(5)}_${latLng.longitude.toStringAsFixed(5)}',
       name: 'Pinned Stop (${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)})',
-      subtitle: 'Selected on OpenStreetMap',
+      subtitle: 'Locating place name on OpenStreetMap...',
       latitude: latLng.latitude,
       longitude: latLng.longitude,
       category: DestinationCategory.custom,
     );
     setState(() {
-      _pendingDest = dest;
+      _pendingDest = initialDest;
       _previewRoute = null;
     });
-    _fetchPreviewRoute(dest);
+    _fetchPreviewRoute(initialDest);
+
+    final resolved = await _routeService.reverseGeocode(latLng.latitude, latLng.longitude);
+    if (mounted && resolved != null && _pendingDest?.id == initialDest.id) {
+      setState(() => _pendingDest = resolved);
+    }
   }
 
   @override
