@@ -1,17 +1,17 @@
 {
   "app_name": "Travel Alarm",
-  "latest_version": "1.0.0",
-  "build_number": 1,
+  "latest_version": "1.1.0",
+  "build_number": 2,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-12",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "6d1907d15884beaa2687382b0f26360acc3b6fa09e3028cf41483904092b1b21",
-  "file_size": "52.2 MB",
+  "sha256": "1349256755b1c6f00290e478cd03b5c34e1061442da3db69953a59dc98f1c133",
+  "file_size": "52.8 MB",
   "force_update": false,
   "release_notes": [
-    "Light-theme Flutter Travel Alarm application with custom branding",
-    "Personalized onboarding, user profile, saved places, and journey history",
-    "Android foreground location service with Haversine geofence detection",
-    "In-app SHA-256 verified APK update support"
+    "Switched maps to OpenStreetMap (no Google Maps API key required)",
+    "Added official uploaded Travel Alarm app logo and launcher icons",
+    "Upgraded alarm audio to 3-tone harmonic alert patterns + TTS voice announcement",
+    "Preserves user profile, saved places, and journey history on update"
   ]
 }

@@ -10,7 +10,7 @@ class UserProfile {
     this.workOrCollegeDestination,
     this.frequentDestination,
     this.preferredDistanceMeters = AppConstants.defaultDistanceMeters,
-    this.preferredToneId = 'gentle_chime',
+    this.preferredToneId = 'tritone_siren',
     this.soundEnabled = true,
     this.vibrationEnabled = true,
   });
@@ -90,7 +90,7 @@ class UserProfile {
             : null,
         preferredDistanceMeters:
             (json['preferredDistanceMeters'] as num?)?.toInt() ?? AppConstants.defaultDistanceMeters,
-        preferredToneId: (json['preferredToneId'] as String?) ?? 'gentle_chime',
+        preferredToneId: (json['preferredToneId'] as String?) ?? 'tritone_siren',
         soundEnabled: (json['soundEnabled'] as bool?) ?? true,
         vibrationEnabled: (json['vibrationEnabled'] as bool?) ?? true,
       );

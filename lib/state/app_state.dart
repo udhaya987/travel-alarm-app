@@ -342,6 +342,8 @@ class AppState extends ChangeNotifier {
       soundEnabled: _settings.soundEnabled,
       vibrationEnabled: _settings.vibrationEnabled,
       volume: _settings.alarmVolume,
+      voiceAnnouncementEnabled: _settings.voiceAnnouncementEnabled,
+      destinationName: _selectedDestination?.name,
     );
     notifyListeners();
   }

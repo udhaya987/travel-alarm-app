@@ -9,7 +9,7 @@ class NotificationService {
   bool _initialized = false;
 
   static const String trackingChannelId = 'travel_alarm_tracking';
-  static const String alarmChannelId = 'travel_alarm_alert';
+  static const String alarmChannelId = 'travel_alarm_alert_v2';
   static const int trackingNotificationId = 888;
   static const int alarmNotificationId = 999;
 
@@ -39,6 +39,7 @@ class NotificationService {
         description: 'High-priority alert when approaching your destination.',
         importance: Importance.max,
         playSound: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
         enableVibration: true,
       ),
     );
@@ -67,6 +68,7 @@ class NotificationService {
       priority: Priority.max,
       fullScreenIntent: true,
       category: AndroidNotificationCategory.alarm,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
       ongoing: true,
       autoCancel: false,
     );

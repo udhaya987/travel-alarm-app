@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:travel_alarm_app/core/utils/distance_formatter.dart';
+import 'package:travel_alarm_app/models/alarm_settings.dart';
+import 'package:travel_alarm_app/models/destination.dart';
+import 'package:travel_alarm_app/models/journey.dart';
+import 'package:travel_alarm_app/screens/alarm/alarm_trigger_screen.dart';
 import 'package:travel_alarm_app/services/distance_service.dart';
+import 'package:travel_alarm_app/services/route_service.dart';
 import 'package:travel_alarm_app/services/update_service.dart';
+import 'package:travel_alarm_app/state/app_state.dart';
 import 'package:travel_alarm_app/widgets/distance_selector.dart';
+import 'package:travel_alarm_app/widgets/journey_progress.dart';
 import 'package:travel_alarm_app/widgets/travel_alarm_logo.dart';
 
 void main() {
   group('DistanceService & Geofencing', () {
     test('calculates Haversine distance accurately between known points', () {
-      // ~1.11 km per 0.01 degree latitude
       final meters = DistanceService.haversineMeters(13.0000, 80.2000, 13.0100, 80.2000);
       expect(meters, inInclusiveRange(1100.0, 1125.0));
     });
@@ -29,7 +36,6 @@ void main() {
     });
 
     test('uses 2-fix hysteresis near 500m boundary and immediate trigger <= 50%', () {
-      // Outside at ~550m
       final outside = DistanceService.evaluate(
         currentLat: 13.0050,
         currentLon: 80.2000,
@@ -42,7 +48,6 @@ void main() {
       expect(outside.shouldTriggerAlarm, isFalse);
       expect(outside.consecutiveInsideCount, 0);
 
-      // First fix inside (~444m) should not trigger immediately
       final firstInside = DistanceService.evaluate(
         currentLat: 13.0040,
         currentLon: 80.2000,
@@ -55,7 +60,6 @@ void main() {
       expect(firstInside.shouldTriggerAlarm, isFalse);
       expect(firstInside.consecutiveInsideCount, 1);
 
-      // Second consecutive fix inside (~444m) triggers alarm
       final secondInside = DistanceService.evaluate(
         currentLat: 13.0040,
         currentLon: 80.2000,
@@ -67,7 +71,6 @@ void main() {
       );
       expect(secondInside.shouldTriggerAlarm, isTrue);
 
-      // Deep inside (<= 250m) triggers immediately even on first fix
       final deepInside = DistanceService.evaluate(
         currentLat: 13.0010,
         currentLon: 80.2000,
@@ -79,12 +82,71 @@ void main() {
       );
       expect(deepInside.shouldTriggerAlarm, isTrue);
     });
+
+    test('suggests smart wake-up distance based on speed and accuracy', () {
+      expect(DistanceService.suggestAlarmDistanceMeters(speedMps: 20.0, accuracyMeters: 10.0), 1000);
+      expect(DistanceService.suggestAlarmDistanceMeters(speedMps: 10.0, accuracyMeters: 10.0), 750);
+      expect(DistanceService.suggestAlarmDistanceMeters(speedMps: 2.0, accuracyMeters: 15.0), 500);
+    });
   });
 
-  group('Formatters & UpdateService', () {
-    test('formats metres and kilometres cleanly', () {
+  group('ETA, Journey State & Settings', () {
+    test('formats metres, kilometres, and ETA durations cleanly', () {
       expect(DistanceFormatter.formatMeters(850), '850 m');
       expect(DistanceFormatter.formatMeters(1200), '1.2 km');
+      expect(DistanceFormatter.formatDurationMinutes(42), '42 min');
+      expect(DistanceFormatter.formatDurationMinutes(75), '1h 15m');
+      expect(DistanceFormatter.formatEtaClock(DateTime(2026, 12, 12, 14, 5)), '2:05 PM');
+    });
+
+    test('RouteEstimate computes estimatedArrival when durationSeconds is available', () {
+      const est = RouteEstimate(
+        distanceMeters: 4200,
+        durationSeconds: 600,
+        isExactRoute: true,
+        sourceLabel: 'Road Route Estimate',
+      );
+      expect(est.estimatedArrival, isNotNull);
+
+      const stationary = RouteEstimate(
+        distanceMeters: 4200,
+        durationSeconds: null,
+        isExactRoute: false,
+        sourceLabel: 'Offline GPS distance (stationary)',
+      );
+      expect(stationary.estimatedArrival, isNull);
+    });
+
+    test('JourneyRecord and AlarmSettings round-trip JSON cleanly', () {
+      const dest = Destination(
+        id: 'central',
+        name: 'Chennai Central',
+        subtitle: 'Railway Station',
+        latitude: 13.0827,
+        longitude: 80.2755,
+      );
+      final record = JourneyRecord(
+        id: 'j1',
+        destination: dest,
+        startedAt: DateTime(2026, 12, 12, 8, 0),
+        completedAt: DateTime(2026, 12, 12, 8, 35),
+        alarmDistanceMeters: 500,
+        totalDistanceMeters: 12400,
+        arrivedSafely: true,
+      );
+      final restoredRecord = JourneyRecord.fromJson(record.toJson());
+      expect(restoredRecord.duration.inMinutes, 35);
+      expect(restoredRecord.destination.name, 'Chennai Central');
+
+      const settings = AlarmSettings(
+        alarmDistanceMeters: 750,
+        toneId: 'high_low_chime',
+        voiceAnnouncementEnabled: false,
+      );
+      final restoredSettings = AlarmSettings.fromJson(settings.toJson());
+      expect(restoredSettings.alarmDistanceMeters, 750);
+      expect(restoredSettings.toneId, 'high_low_chime');
+      expect(restoredSettings.voiceAnnouncementEnabled, isFalse);
     });
 
     test('compares semantic versions and build numbers accurately', () {
@@ -109,29 +171,65 @@ void main() {
     });
   });
 
-  group('Widgets', () {
-    testWidgets('TravelAlarmLogo and DistanceSelector render and select presets', (tester) async {
+  group('Widgets & Alarm Trigger UI', () {
+    testWidgets('TravelAlarmLogo, DistanceSelector & JourneyProgressGauge render cleanly',
+        (tester) async {
       int selected = 500;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: Column(
-              children: [
-                const TravelAlarmLogo(size: 64),
-                DistanceSelector(
-                  selectedMeters: selected,
-                  onChanged: (v) => selected = v,
-                ),
-              ],
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const TravelAlarmLogo(size: 64),
+                  DistanceSelector(
+                    selectedMeters: selected,
+                    onChanged: (v) => selected = v,
+                  ),
+                  const JourneyProgressGauge(
+                    progress: 0.65,
+                    distanceLabel: '1.2 km',
+                    etaLabel: 'ETA 4 min',
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       );
 
       expect(find.byType(TravelAlarmLogo), findsOneWidget);
+      expect(find.text('1.2 km'), findsOneWidget);
       await tester.tap(find.text('1.0 km'));
       await tester.pump();
       expect(selected, 1000);
+    });
+
+    testWidgets('AlarmTriggerScreen displays Stop and Snooze controls', (tester) async {
+      final state = AppState();
+      state.selectDestination(
+        const Destination(
+          id: 'd1',
+          name: 'Central Station',
+          subtitle: 'Platform 1',
+          latitude: 13.0827,
+          longitude: 80.2755,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: const MaterialApp(
+            home: AlarmTriggerScreen(),
+          ),
+        ),
+      );
+
+      expect(find.text("You're approaching your destination!"), findsOneWidget);
+      expect(find.text('Central Station'), findsOneWidget);
+      expect(find.text("Stop Alarm • I'm Awake"), findsOneWidget);
+      expect(find.text('Snooze (2 min)'), findsOneWidget);
     });
   });
 }

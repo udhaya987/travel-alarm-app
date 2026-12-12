@@ -3,9 +3,10 @@ import '../core/constants/app_constants.dart';
 class AlarmSettings {
   const AlarmSettings({
     this.alarmDistanceMeters = AppConstants.defaultDistanceMeters,
-    this.toneId = 'gentle_chime',
+    this.toneId = 'tritone_siren',
     this.soundEnabled = true,
     this.vibrationEnabled = true,
+    this.voiceAnnouncementEnabled = true,
     this.snoozeMinutes = AppConstants.defaultSnoozeMinutes,
     this.alarmVolume = 0.9,
     this.autoCheckUpdates = true,
@@ -17,6 +18,7 @@ class AlarmSettings {
   final String toneId;
   final bool soundEnabled;
   final bool vibrationEnabled;
+  final bool voiceAnnouncementEnabled;
   final int snoozeMinutes;
   final double alarmVolume;
   final bool autoCheckUpdates;
@@ -28,6 +30,7 @@ class AlarmSettings {
     String? toneId,
     bool? soundEnabled,
     bool? vibrationEnabled,
+    bool? voiceAnnouncementEnabled,
     int? snoozeMinutes,
     double? alarmVolume,
     bool? autoCheckUpdates,
@@ -39,6 +42,8 @@ class AlarmSettings {
       toneId: toneId ?? this.toneId,
       soundEnabled: soundEnabled ?? this.soundEnabled,
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
+      voiceAnnouncementEnabled:
+          voiceAnnouncementEnabled ?? this.voiceAnnouncementEnabled,
       snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
       alarmVolume: alarmVolume ?? this.alarmVolume,
       autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
@@ -52,6 +57,7 @@ class AlarmSettings {
         'toneId': toneId,
         'soundEnabled': soundEnabled,
         'vibrationEnabled': vibrationEnabled,
+        'voiceAnnouncementEnabled': voiceAnnouncementEnabled,
         'snoozeMinutes': snoozeMinutes,
         'alarmVolume': alarmVolume,
         'autoCheckUpdates': autoCheckUpdates,
@@ -62,9 +68,10 @@ class AlarmSettings {
   factory AlarmSettings.fromJson(Map<String, dynamic> json) => AlarmSettings(
         alarmDistanceMeters:
             (json['alarmDistanceMeters'] as num?)?.toInt() ?? AppConstants.defaultDistanceMeters,
-        toneId: (json['toneId'] as String?) ?? 'gentle_chime',
+        toneId: (json['toneId'] as String?) ?? 'tritone_siren',
         soundEnabled: (json['soundEnabled'] as bool?) ?? true,
         vibrationEnabled: (json['vibrationEnabled'] as bool?) ?? true,
+        voiceAnnouncementEnabled: (json['voiceAnnouncementEnabled'] as bool?) ?? true,
         snoozeMinutes: (json['snoozeMinutes'] as num?)?.toInt() ?? AppConstants.defaultSnoozeMinutes,
         alarmVolume: (json['alarmVolume'] as num?)?.toDouble() ?? 0.9,
         autoCheckUpdates: (json['autoCheckUpdates'] as bool?) ?? true,

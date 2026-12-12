@@ -28,7 +28,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Destination? _workDest;
   Destination? _frequentDest;
   int _preferredDistance = AppConstants.defaultDistanceMeters;
-  String _preferredTone = 'gentle_chime';
+  String _preferredTone = 'tritone_siren';
   bool _soundEnabled = true;
   bool _vibrationEnabled = true;
 

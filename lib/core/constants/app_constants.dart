@@ -6,7 +6,7 @@ class AppConstants {
 
   /// Configurable HTTPS update manifest URL (real hosted manifest from this project).
   static const String defaultUpdateManifestUrl =
-      'https://travel-alarm-app-uk-93db.vercel.app/releases/manifest.json';
+      'https://udhaya987.github.io/travel-alarm-app/releases/manifest.json';
 
   /// Optional Google Maps / Places / Routes API key passed at build/run time via:
   /// flutter run --dart-define=GOOGLE_MAPS_API_KEY=your_key
@@ -26,10 +26,26 @@ class AppConstants {
   static const int defaultSnoozeMinutes = 2;
 
   static const List<AlarmToneOption> alarmTones = [
-    AlarmToneOption(id: 'gentle_chime', name: 'Gentle Chime', subtitle: 'Soft melodic wake-up'),
-    AlarmToneOption(id: 'morning_bell', name: 'Morning Bell', subtitle: 'Clear classic bell'),
-    AlarmToneOption(id: 'transit_alert', name: 'Transit Alert', subtitle: 'Crisp high-visibility tone'),
-    AlarmToneOption(id: 'deep_pulse', name: 'Deep Pulse', subtitle: 'Strong rhythmic wake tone'),
+    AlarmToneOption(
+      id: 'tritone_siren',
+      name: 'Tri-Tone Transit Alert',
+      subtitle: 'Distinctive 3-pitch repeating wake pattern',
+    ),
+    AlarmToneOption(
+      id: 'pulse_beacon',
+      name: 'Pulse Beacon',
+      subtitle: 'Alternating high-low alert with crisp harmonics',
+    ),
+    AlarmToneOption(
+      id: 'high_low_chime',
+      name: 'High-Low Wake',
+      subtitle: 'Wide octave-jump interval for music listeners',
+    ),
+    AlarmToneOption(
+      id: 'rapid_bell',
+      name: 'Rapid Transit Bell',
+      subtitle: 'Sharp rhythmic bell bursts with pause',
+    ),
   ];
 }
 

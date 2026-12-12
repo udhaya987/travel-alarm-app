@@ -120,7 +120,7 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
                   );
                 },
                 icon: const Icon(Icons.map_rounded),
-                label: const Text('Select on Google Maps'),
+                label: const Text('Select on OpenStreetMap'),
               ),
             const SizedBox(height: 14),
             if (_error != null)

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_colors.dart';
@@ -49,35 +50,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
         final isPaused = state.journeyStatus == JourneyStatus.paused;
         final isSnoozed = state.journeyStatus == JourneyStatus.snoozed;
-
-        final markers = <Marker>{
-          if (dest != null)
-            Marker(
-              markerId: const MarkerId('dest'),
-              position: LatLng(dest.latitude, dest.longitude),
-              infoWindow: InfoWindow(title: dest.name),
-            ),
-        };
-        final circles = <Circle>{
-          if (dest != null)
-            Circle(
-              circleId: const CircleId('geofence'),
-              center: LatLng(dest.latitude, dest.longitude),
-              radius: state.settings.alarmDistanceMeters.toDouble(),
-              fillColor: AppColors.primary.withValues(alpha: 0.16),
-              strokeColor: AppColors.primary,
-              strokeWidth: 2,
-            ),
-        };
-        final polylines = <Polyline>{
-          if (route != null && route.polylinePoints.isNotEmpty)
-            Polyline(
-              polylineId: const PolylineId('route'),
-              points: route.polylinePoints,
-              color: AppColors.primary,
-              width: 4,
-            ),
-        };
 
         return Scaffold(
           appBar: AppBar(
@@ -194,21 +166,74 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Live Map Card
+              // Live OpenStreetMap Card
               if (dest != null)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: SizedBox(
                     height: 200,
-                    child: GoogleMap(
-                      initialCameraPosition: CameraPosition(
-                        target: LatLng(dest.latitude, dest.longitude),
-                        zoom: 13,
+                    child: FlutterMap(
+                      options: MapOptions(
+                        initialCenter: pos != null
+                            ? LatLng(pos.latitude, pos.longitude)
+                            : LatLng(dest.latitude, dest.longitude),
+                        initialZoom: 13,
                       ),
-                      myLocationEnabled: pos != null,
-                      markers: markers,
-                      circles: circles,
-                      polylines: polylines,
+                      children: [
+                        TileLayer(
+                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.travelalarm.travel_alarm_app',
+                        ),
+                        if (route != null && route.polylinePoints.isNotEmpty)
+                          PolylineLayer(
+                            polylines: [
+                              Polyline(
+                                points: route.polylinePoints,
+                                color: AppColors.primary,
+                                strokeWidth: 4,
+                              ),
+                            ],
+                          ),
+                        CircleLayer(
+                          circles: [
+                            CircleMarker(
+                              point: LatLng(dest.latitude, dest.longitude),
+                              radius: state.settings.alarmDistanceMeters.toDouble(),
+                              useRadiusInMeter: true,
+                              color: AppColors.primary.withValues(alpha: 0.18),
+                              borderColor: AppColors.primary,
+                              borderStrokeWidth: 2,
+                            ),
+                          ],
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            if (pos != null)
+                              Marker(
+                                point: LatLng(pos.latitude, pos.longitude),
+                                width: 20,
+                                height: 20,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.gpsGood,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2.5),
+                                  ),
+                                ),
+                              ),
+                            Marker(
+                              point: LatLng(dest.latitude, dest.longitude),
+                              width: 38,
+                              height: 38,
+                              child: const Icon(
+                                Icons.location_pin,
+                                color: AppColors.primary,
+                                size: 38,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),

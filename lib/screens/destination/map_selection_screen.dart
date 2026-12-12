@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../models/destination.dart';
@@ -17,7 +17,7 @@ class MapSelectionScreen extends StatefulWidget {
 }
 
 class _MapSelectionScreenState extends State<MapSelectionScreen> {
-  GoogleMapController? _mapController;
+  final MapController _mapController = MapController();
   Destination? _pendingDest;
 
   @override
@@ -26,18 +26,12 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
     _pendingDest = context.read<AppState>().selectedDestination;
   }
 
-  @override
-  void dispose() {
-    _mapController?.dispose();
-    super.dispose();
-  }
-
   void _onTapMap(LatLng latLng) {
     setState(() {
       _pendingDest = Destination(
         id: 'pin_${latLng.latitude.toStringAsFixed(5)}_${latLng.longitude.toStringAsFixed(5)}',
         name: 'Pinned Stop (${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)})',
-        subtitle: 'Selected on map',
+        subtitle: 'Selected on OpenStreetMap',
         latitude: latLng.latitude,
         longitude: latLng.longitude,
         category: DestinationCategory.custom,
@@ -54,25 +48,6 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
         : (pos != null ? LatLng(pos.latitude, pos.longitude) : const LatLng(13.0827, 80.2707));
 
     final radiusMeters = state.settings.alarmDistanceMeters.toDouble();
-    final markers = <Marker>{
-      if (_pendingDest != null)
-        Marker(
-          markerId: const MarkerId('dest'),
-          position: LatLng(_pendingDest!.latitude, _pendingDest!.longitude),
-          infoWindow: InfoWindow(title: _pendingDest!.name),
-        ),
-    };
-    final circles = <Circle>{
-      if (_pendingDest != null)
-        Circle(
-          circleId: const CircleId('wake_zone'),
-          center: LatLng(_pendingDest!.latitude, _pendingDest!.longitude),
-          radius: radiusMeters,
-          fillColor: AppColors.primary.withValues(alpha: 0.16),
-          strokeColor: AppColors.primary,
-          strokeWidth: 2,
-        ),
-    };
 
     double? previewDistance;
     if (pos != null && _pendingDest != null) {
@@ -85,30 +60,66 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Select on Map')),
+      appBar: AppBar(title: const Text('Select on OpenStreetMap')),
       body: Column(
         children: [
-          if (AppConstants.googleMapsApiKey.isEmpty)
-            Container(
-              width: double.infinity,
-              color: AppColors.lavenderContainer,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: const Text(
-                'Google Maps API key not set in AndroidManifest/dart-define; map tiles may stay blank until configured.',
-                style: TextStyle(fontSize: 11, color: AppColors.primaryDark),
-              ),
-            ),
           Expanded(
             child: Stack(
               children: [
-                GoogleMap(
-                  initialCameraPosition: CameraPosition(target: initialTarget, zoom: 14),
-                  myLocationEnabled: pos != null,
-                  myLocationButtonEnabled: true,
-                  markers: markers,
-                  circles: circles,
-                  onTap: _onTapMap,
-                  onMapCreated: (c) => _mapController = c,
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: initialTarget,
+                    initialZoom: 14,
+                    onTap: (_, latLng) => _onTapMap(latLng),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.travelalarm.travel_alarm_app',
+                    ),
+                    if (_pendingDest != null)
+                      CircleLayer(
+                        circles: [
+                          CircleMarker(
+                            point: LatLng(_pendingDest!.latitude, _pendingDest!.longitude),
+                            radius: radiusMeters,
+                            useRadiusInMeter: true,
+                            color: AppColors.primary.withValues(alpha: 0.18),
+                            borderColor: AppColors.primary,
+                            borderStrokeWidth: 2,
+                          ),
+                        ],
+                      ),
+                    MarkerLayer(
+                      markers: [
+                        if (pos != null)
+                          Marker(
+                            point: LatLng(pos.latitude, pos.longitude),
+                            width: 24,
+                            height: 24,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.gpsGood,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 3),
+                              ),
+                            ),
+                          ),
+                        if (_pendingDest != null)
+                          Marker(
+                            point: LatLng(_pendingDest!.latitude, _pendingDest!.longitude),
+                            width: 42,
+                            height: 42,
+                            child: const Icon(
+                              Icons.location_pin,
+                              color: AppColors.primary,
+                              size: 42,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
                 Positioned(
                   top: 12,
@@ -122,12 +133,26 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
                       border: Border.all(color: AppColors.lavenderBorder),
                     ),
                     child: const Text(
-                      'Tap anywhere on the map to drop your wake-up pin',
+                      'Tap anywhere on OpenStreetMap to drop your wake-up pin',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
+                if (pos != null)
+                  Positioned(
+                    bottom: 14,
+                    right: 14,
+                    child: FloatingActionButton.small(
+                      heroTag: 'center_osm_me',
+                      backgroundColor: AppColors.surface,
+                      foregroundColor: AppColors.primary,
+                      onPressed: () {
+                        _mapController.move(LatLng(pos.latitude, pos.longitude), 15);
+                      },
+                      child: const Icon(Icons.my_location_rounded),
+                    ),
+                  ),
               ],
             ),
           ),

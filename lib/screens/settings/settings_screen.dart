@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../services/alarm_service.dart';
 import '../../state/app_state.dart';
+import '../../widgets/travel_alarm_logo.dart';
 import '../destination/alarm_distance_screen.dart';
 import '../updates/app_update_screen.dart';
 import 'about_screen.dart';
@@ -112,6 +113,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       value: s.vibrationEnabled,
                       onChanged: (v) => state.updateSettings(s.copyWith(vibrationEnabled: v)),
                     ),
+                    SwitchListTile(
+                      title: const Text('Voice Announcement'),
+                      subtitle: const Text('"Wake up! Your destination is approaching!"'),
+                      value: s.voiceAnnouncementEnabled,
+                      onChanged: (v) =>
+                          state.updateSettings(s.copyWith(voiceAnnouncementEnabled: v)),
+                    ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                       child: Row(
@@ -145,7 +153,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             .name,
                       ),
                       trailing: DropdownButton<String>(
-                        value: s.toneId,
+                        value: AppConstants.alarmTones.any((t) => t.id == s.toneId)
+                            ? s.toneId
+                            : AppConstants.alarmTones.first.id,
                         underline: const SizedBox.shrink(),
                         items: AppConstants.alarmTones
                             .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name)))
@@ -155,6 +165,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             state.updateSettings(s.copyWith(toneId: val));
                           }
                         },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          AlarmService.instance.testAlarm(
+                            toneId: s.toneId,
+                            soundEnabled: s.soundEnabled,
+                            vibrationEnabled: s.vibrationEnabled,
+                            voiceAnnouncementEnabled: s.voiceAnnouncementEnabled,
+                            volume: s.alarmVolume,
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Playing 5s wake-up alarm test...'),
+                              duration: Duration(seconds: 3),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.notifications_active_rounded),
+                        label: const Text('Test Wake-Up Alarm (Sound, Voice & Vibration)'),
                       ),
                     ),
                     const Divider(height: 1, color: AppColors.lavenderBorder),
@@ -182,7 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.system_update_rounded, color: AppColors.primary),
+                      leading: const TravelAlarmLogo(size: 36),
                       title: Text(
                         'Version ${appInfo?.version ?? '1.0.0'} (Build ${appInfo?.buildNumber ?? 1})',
                         style: const TextStyle(fontWeight: FontWeight.w700),
