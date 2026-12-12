@@ -552,7 +552,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     AppState state,
     Destination selected,
   ) {
-    final rem = state.remainingDistanceMeters;
+    final rem = state.liveRoadDistanceMeters ?? state.remainingDistanceMeters;
     return InkWell(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const LiveTrackingScreen()),

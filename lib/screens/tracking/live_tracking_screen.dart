@@ -48,8 +48,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         final distLabel = primaryMeters != null
             ? DistanceFormatter.formatMeters(primaryMeters)
             : '--';
-        final etaLabel = route?.durationSeconds != null
-            ? 'ETA ${DistanceFormatter.formatDurationMinutes((route!.durationSeconds! / 60).ceil())}'
+        final etaMinutes = route?.etaMinutes;
+        final etaLabel = etaMinutes != null
+            ? 'ETA ${DistanceFormatter.formatDurationMinutes(etaMinutes)}'
             : (route?.sourceLabel ?? 'Estimating...');
         final arrivalClock = route?.estimatedArrival != null
             ? DistanceFormatter.formatEtaClock(route!.estimatedArrival!)

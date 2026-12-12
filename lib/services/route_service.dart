@@ -20,9 +20,13 @@ class RouteEstimate {
   final String sourceLabel;
   final List<LatLng> polylinePoints;
 
-  DateTime? get estimatedArrival => durationSeconds == null
+  int? get etaMinutes => durationSeconds == null
       ? null
-      : DateTime.now().add(Duration(seconds: durationSeconds!));
+      : (durationSeconds! / 60.0).round().clamp(1, 999);
+
+  DateTime? get estimatedArrival => etaMinutes == null
+      ? null
+      : DateTime.now().add(Duration(minutes: etaMinutes!));
 }
 
 class RouteService {

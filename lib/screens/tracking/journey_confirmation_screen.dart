@@ -21,8 +21,9 @@ class JourneyConfirmationScreen extends StatelessWidget {
 
         final roadMeters = state.liveRoadDistanceMeters ?? state.remainingDistanceMeters;
         final directMeters = state.remainingDistanceMeters;
-        final etaDuration = route?.durationSeconds != null
-            ? DistanceFormatter.formatDurationMinutes((route!.durationSeconds! / 60).ceil())
+        final etaMinutes = route?.etaMinutes;
+        final etaDuration = etaMinutes != null
+            ? DistanceFormatter.formatDurationMinutes(etaMinutes)
             : 'Calculating...';
         final etaClock = route?.estimatedArrival != null
             ? DistanceFormatter.formatEtaClock(route!.estimatedArrival!)
