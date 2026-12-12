@@ -21,8 +21,8 @@ class BackgroundTrackingService {
         autoStart: false,
         isForegroundMode: true,
         notificationChannelId: NotificationService.trackingChannelId,
-        initialNotificationTitle: 'Travel Alarm Active',
-        initialNotificationContent: 'Monitoring your GPS location...',
+        initialNotificationTitle: 'Navigating to destination',
+        initialNotificationContent: 'Acquiring live GPS status...',
         foregroundServiceNotificationId: NotificationService.trackingNotificationId,
         foregroundServiceTypes: [AndroidForegroundType.location],
       ),
@@ -104,13 +104,29 @@ void onStart(ServiceInstance service) async {
       consecutiveInside = eval.consecutiveInsideCount;
 
       final formattedDist = DistanceFormatter.formatMeters(eval.distanceMeters);
+      final radiusLabel = DistanceFormatter.formatMeters(radiusMeters.toDouble());
       if (service is AndroidServiceInstance) {
         if (await service.isForegroundService()) {
+          final speedMps = pos.speed;
+          String title;
+          String content;
+          if (!eval.accuracyAccepted) {
+            title = 'Heading to $destName';
+            content = 'Weak GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
+          } else if (speedMps >= 1.0) {
+            final etaMins = ((eval.distanceMeters / speedMps) / 60.0).ceil().clamp(1, 999);
+            final etaClock = DistanceFormatter.formatEtaClock(
+              DateTime.now().add(Duration(minutes: etaMins)),
+            );
+            title = '$formattedDist • ${DistanceFormatter.formatDurationMinutes(etaMins)} to $destName';
+            content = 'ETA $etaClock • Wake alarm at $radiusLabel';
+          } else {
+            title = '$formattedDist to $destName';
+            content = 'Live GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
+          }
           service.setForegroundNotificationInfo(
-            title: 'Travel Alarm → $destName',
-            content: eval.accuracyAccepted
-                ? '$formattedDist remaining • Alarm at ${DistanceFormatter.formatMeters(radiusMeters.toDouble())}'
-                : 'Weak GPS (±${pos.accuracy.round()}m) • Waiting for clear fix',
+            title: title,
+            content: content,
           );
         }
       }
@@ -138,7 +154,7 @@ void onStart(ServiceInstance service) async {
     });
   }
 
-  service.on('startMonitoring').listen((event) {
+  service.on('startMonitoring').listen((event) async {
     if (event == null) return;
     destName = (event['destName'] as String?) ?? 'Destination';
     destLat = (event['destLat'] as num?)?.toDouble();
@@ -147,6 +163,14 @@ void onStart(ServiceInstance service) async {
     consecutiveInside = 0;
     paused = false;
     triggered = false;
+    if (service is AndroidServiceInstance) {
+      if (await service.isForegroundService()) {
+        service.setForegroundNotificationInfo(
+          title: 'Heading to $destName',
+          content: 'Updating live distance & ETA • Wake alarm at ${DistanceFormatter.formatMeters(radiusMeters.toDouble())}',
+        );
+      }
+    }
     startStream();
   });
 

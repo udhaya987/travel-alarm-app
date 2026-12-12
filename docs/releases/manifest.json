@@ -1,17 +1,17 @@
 {
   "app_name": "Travel Alarm",
-  "latest_version": "1.2.1",
-  "build_number": 4,
+  "latest_version": "1.2.2",
+  "build_number": 5,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-12",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "4384e07f09cbf3b1308c63c1053587af1ef99920080c6b6c5d132a7dfc35e0b5",
+  "sha256": "dc818bb231a75fc97fc7424693242d35028924cd18ab49e9428c27aad9207f75",
   "file_size": "52.8 MB",
   "force_update": false,
   "release_notes": [
-    "Removed Pause button on Live Tracking for a cleaner single Stop Tracking action",
-    "Fixed Stop Tracking and Stop Alarm buttons to respond and return Home immediately",
-    "Consistent live road route distance across Map, Confirmation, and Live Tracking",
-    "Automatic Location / GPS enable prompt on app entry"
+    "Instant Start Journey navigation with zero GPS-fix blocking latency",
+    "In-app Update Reminder banner on Home Screen when a new version is available",
+    "Google Maps-style live destination status notification (distance, ETA, arrival time)",
+    "Single full-width Stop Tracking button with immediate response"
   ]
 }

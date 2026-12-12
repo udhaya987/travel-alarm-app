@@ -19,6 +19,7 @@ import '../profile/user_profile_screen.dart';
 import '../settings/settings_screen.dart';
 import '../tracking/journey_confirmation_screen.dart';
 import '../tracking/live_tracking_screen.dart';
+import '../updates/app_update_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -29,6 +30,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _promptedLocationOnEntry = false;
+  bool _dismissedUpdateBanner = false;
 
   @override
   void initState() {
@@ -281,6 +283,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   if (isActiveJourney && selected != null) ...[
                     _activeJourneyBanner(context, state, selected),
+                    const SizedBox(height: 16),
+                  ],
+
+                  if (state.latestUpdateResult?.updateAvailable == true &&
+                      state.latestUpdateResult?.manifest != null &&
+                      (!_dismissedUpdateBanner ||
+                          state.latestUpdateResult!.isMandatory)) ...[
+                    _updateReminderBanner(context, state),
                     const SizedBox(height: 16),
                   ],
 
@@ -582,6 +592,70 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _updateReminderBanner(BuildContext context, AppState state) {
+    final result = state.latestUpdateResult!;
+    final manifest = result.manifest!;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.lavenderContainer,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 18,
+            backgroundColor: AppColors.primary,
+            child: Icon(Icons.system_update_rounded, color: Colors.white, size: 18),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  result.isMandatory
+                      ? 'Required Update v${manifest.latestVersion}'
+                      : 'Update Available • v${manifest.latestVersion}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  manifest.releaseNotes.isNotEmpty
+                      ? manifest.releaseNotes.first
+                      : 'New improvements and fixes are ready.',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AppUpdateScreen(checkResult: result),
+                ),
+              );
+            },
+            child: const Text('Update'),
+          ),
+          if (!result.isMandatory)
+            IconButton(
+              icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
+              onPressed: () => setState(() => _dismissedUpdateBanner = true),
+            ),
+        ],
       ),
     );
   }

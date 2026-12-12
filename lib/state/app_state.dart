@@ -270,9 +270,16 @@ class AppState extends ChangeNotifier {
     final dest = _selectedDestination;
     if (dest == null) return false;
 
-    final hasLocation = await requestLocationPermission();
-    if (!hasLocation) return false;
-    await NotificationService.instance.requestPermission();
+    // Fast permission check without blocking on a 12s GPS fix
+    _permissionState = await _locationService.checkPermissionState();
+    if (_permissionState == LocationPermissionState.denied) {
+      _permissionState = await _locationService.requestForegroundPermission();
+    }
+    if (_permissionState != LocationPermissionState.grantedAlways &&
+        _permissionState != LocationPermissionState.grantedWhileInUse) {
+      notifyListeners();
+      return false;
+    }
 
     _journeyStatus = JourneyStatus.tracking;
     _journeyStartedAt = DateTime.now();
@@ -291,15 +298,19 @@ class AppState extends ChangeNotifier {
       _remainingDistanceMeters = d;
     }
 
-    await BackgroundTrackingService.startTracking(
-      destinationName: dest.name,
-      destLat: dest.latitude,
-      destLon: dest.longitude,
-      radiusMeters: _settings.alarmDistanceMeters,
-    );
-
     _startForegroundStream();
     notifyListeners();
+
+    // Launch notification permission, background service, and route fetch without blocking UI navigation
+    unawaited(NotificationService.instance.requestPermission().catchError((_) => true));
+    unawaited(
+      BackgroundTrackingService.startTracking(
+        destinationName: dest.name,
+        destLat: dest.latitude,
+        destLon: dest.longitude,
+        radiusMeters: _settings.alarmDistanceMeters,
+      ),
+    );
     unawaited(refreshRouteEstimate());
     return true;
   }
@@ -459,7 +470,9 @@ class AppState extends ChangeNotifier {
     _latestUpdateResult = result;
     _lastUpdateCheck = DateTime.now();
     await _storage.saveLastUpdateCheck(_lastUpdateCheck!);
-    if (!silent) notifyListeners();
+    if (!silent || result.updateAvailable) {
+      notifyListeners();
+    }
     return result;
   }
 
