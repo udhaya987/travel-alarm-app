@@ -24,7 +24,7 @@ class UpdateManifest {
   final List<String> releaseNotes;
 
   factory UpdateManifest.fromJson(Map<String, dynamic> json) => UpdateManifest(
-        appName: (json['app_name'] as String?) ?? 'Travel Alarm',
+        appName: (json['app_name'] as String?) ?? 'Arrivio',
         latestVersion: (json['latest_version'] as String?) ?? '1.0.0',
         buildNumber: (json['build_number'] as num?)?.toInt() ?? 1,
         minimumSupportedVersion: (json['minimum_supported_version'] as String?) ?? '1.0.0',

@@ -114,7 +114,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'Welcome to Travel Alarm',
+                      'Welcome to Arrivio',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,

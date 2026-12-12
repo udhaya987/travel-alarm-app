@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         icon: const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 36),
         title: const Text('Turn On Location'),
         content: const Text(
-          'Travel Alarm needs your device GPS turned on to track your distance and wake you up before your destination.',
+          'Arrivio needs your device GPS turned on to track your distance and wake you up before your destination.',
         ),
         actions: [
           TextButton(
@@ -107,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         icon: const Icon(Icons.location_off_rounded, color: AppColors.gpsFair, size: 36),
         title: const Text('Location Permission Needed'),
         content: const Text(
-          'Location permission is currently disabled. Please allow Location access in App Settings so Travel Alarm can wake you before your stop.',
+          'Location permission is currently disabled. Please allow Location access in App Settings so Arrivio can wake you before your stop.',
         ),
         actions: [
           TextButton(
@@ -429,7 +429,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Primary Start CTA
                   PrimaryPillButton(
-                    label: 'Start Travel Alarm',
+                    label: 'Start Arrivio',
                     icon: Icons.notifications_active_rounded,
                     onPressed: () {
                       if (selected == null) {

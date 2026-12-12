@@ -252,7 +252,7 @@ void main() {
       );
 
       // Start without destination shows SnackBar
-      await tester.tap(find.text('Start Travel Alarm'));
+      await tester.tap(find.text('Start Arrivio'));
       await tester.pump();
       expect(find.text('Please select a destination first.'), findsOneWidget);
 
@@ -262,8 +262,8 @@ void main() {
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('Voice Announcement'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('About Travel Alarm'), 200);
-      await tester.tap(find.text('About Travel Alarm'));
+      await tester.scrollUntilVisible(find.text('About Arrivio'), 200);
+      await tester.tap(find.text('About Arrivio'));
       await tester.pumpAndSettle();
       expect(find.byType(AboutScreen), findsOneWidget);
 
@@ -305,7 +305,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.text('Start Travel Alarm'));
+      await tester.tap(find.text('Start Arrivio'));
       await tester.pumpAndSettle();
       expect(find.byType(JourneyConfirmationScreen), findsOneWidget);
     });

@@ -22,7 +22,7 @@ class BackgroundTrackingService {
         autoStart: false,
         isForegroundMode: false,
         notificationChannelId: NotificationService.trackingChannelId,
-        initialNotificationTitle: 'Travel Alarm',
+        initialNotificationTitle: 'Arrivio',
         initialNotificationContent: 'Background monitoring',
         foregroundServiceNotificationId: NotificationService.trackingNotificationId,
         foregroundServiceTypes: [AndroidForegroundType.location],
@@ -229,7 +229,7 @@ void onStart(ServiceInstance service) async {
     if (service is AndroidServiceInstance) {
       if (await service.isForegroundService()) {
         service.setForegroundNotificationInfo(
-          title: 'Travel Alarm Paused',
+          title: 'Arrivio Paused',
           content: 'Tracking paused for $destName',
         );
       }

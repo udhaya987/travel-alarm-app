@@ -1,16 +1,16 @@
 {
-  "app_name": "Travel Alarm",
-  "latest_version": "1.3.4",
-  "build_number": 12,
+  "app_name": "Arrivio",
+  "latest_version": "1.3.5",
+  "build_number": 13,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-12",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "a9179ae8657e7c2d08ff9a7eebb405d613a110109e17e022e3a0d1c30f7e7c58",
+  "sha256": "322fc2e5522b81104371713153094484d272b29ac3fb7cbaeff61f7998b1340c",
   "file_size": "52.7 MB",
   "force_update": false,
   "release_notes": [
-    "Upgraded free OpenStreetMap place search (Photon + Nominatim) scoped to India for cities, towns, villages, bus stops, railway stations, colleges, and PIN codes",
-    "Added live debounced autocomplete in Destination Search",
-    "Added free OpenStreetMap reverse geocoding when tapping anywhere on the map"
+    "Renamed application to Arrivio across launcher, notifications, UI screens, and web release page",
+    "Includes India-wide free OpenStreetMap place search (Photon + Nominatim) and reverse geocoding",
+    "Includes cyan-blue & white light theme and official IN TIME logo"
   ]
 }

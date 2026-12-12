@@ -57,7 +57,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen> {
                   const TravelAlarmLogo(size: 72),
                   const SizedBox(height: 14),
                   Text(
-                    'Travel Alarm v${manifest.latestVersion}',
+                    'Arrivio v${manifest.latestVersion}',
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),

@@ -13,7 +13,7 @@ class AboutScreen extends StatelessWidget {
     final info = context.watch<AppState>().installedAppInfo;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('About Travel Alarm')),
+      appBar: AppBar(title: const Text('About Arrivio')),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -50,8 +50,8 @@ class AboutScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    '• Travel Alarm uses an Android foreground location service with a persistent notification so GPS tracking continues when the screen is locked.\n'
-                    '• For reliable wake-ups on battery-restricted devices, allow "Always" or "While using" location access and disable aggressive battery optimization for Travel Alarm.\n'
+                    '• Arrivio uses an Android foreground location service with a persistent notification so GPS tracking continues when the screen is locked.\n'
+                    '• For reliable wake-ups on battery-restricted devices, allow "Always" or "While using" location access and disable aggressive battery optimization for Arrivio.\n'
                     '• Sound playback respects Android Do Not Disturb and volume rules unless alarm volume is enabled.',
                     style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.textSecondary),
                   ),

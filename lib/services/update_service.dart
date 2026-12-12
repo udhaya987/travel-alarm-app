@@ -43,7 +43,7 @@ class UpdateService {
   Future<InstalledAppInfo> getInstalledAppInfo() async {
     final info = await PackageInfo.fromPlatform();
     return InstalledAppInfo(
-      appName: info.appName.isEmpty ? 'Travel Alarm' : info.appName,
+      appName: info.appName.isEmpty ? 'Arrivio' : info.appName,
       version: info.version,
       buildNumber: int.tryParse(info.buildNumber) ?? 1,
     );
