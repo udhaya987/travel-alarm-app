@@ -19,10 +19,10 @@ class BackgroundTrackingService {
       androidConfiguration: AndroidConfiguration(
         onStart: onStart,
         autoStart: false,
-        isForegroundMode: true,
+        isForegroundMode: false,
         notificationChannelId: NotificationService.trackingChannelId,
-        initialNotificationTitle: 'Navigating to destination',
-        initialNotificationContent: 'Acquiring live GPS status...',
+        initialNotificationTitle: 'Travel Alarm',
+        initialNotificationContent: 'Background monitoring',
         foregroundServiceNotificationId: NotificationService.trackingNotificationId,
         foregroundServiceTypes: [AndroidForegroundType.location],
       ),
@@ -174,13 +174,15 @@ void onStart(ServiceInstance service) async {
     startStream();
   });
 
-  service.on('pauseMonitoring').listen((_) {
+  service.on('pauseMonitoring').listen((_) async {
     paused = true;
     if (service is AndroidServiceInstance) {
-      service.setForegroundNotificationInfo(
-        title: 'Travel Alarm Paused',
-        content: 'Tracking paused for $destName',
-      );
+      if (await service.isForegroundService()) {
+        service.setForegroundNotificationInfo(
+          title: 'Travel Alarm Paused',
+          content: 'Tracking paused for $destName',
+        );
+      }
     }
   });
 
