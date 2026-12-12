@@ -1,0 +1,433 @@
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
+import '../models/alarm_settings.dart';
+import '../models/destination.dart';
+import '../models/journey.dart';
+import '../models/user_profile.dart';
+import '../services/alarm_service.dart';
+import '../services/background_tracking_service.dart';
+import '../services/distance_service.dart';
+import '../services/location_service.dart';
+import '../services/notification_service.dart';
+import '../services/route_service.dart';
+import '../services/storage_service.dart';
+import '../services/update_service.dart';
+
+class AppState extends ChangeNotifier {
+  AppState({
+    StorageService? storage,
+    LocationService? locationService,
+    RouteService? routeService,
+    UpdateService? updateService,
+  })  : _storage = storage ?? StorageService(),
+        _locationService = locationService ?? LocationService(),
+        _routeService = routeService ?? RouteService(),
+        _updateService = updateService ?? UpdateService();
+
+  final StorageService _storage;
+  final LocationService _locationService;
+  final RouteService _routeService;
+  final UpdateService _updateService;
+
+  bool _initialized = false;
+  bool get initialized => _initialized;
+
+  UserProfile _profile = const UserProfile();
+  UserProfile get profile => _profile;
+
+  AlarmSettings _settings = const AlarmSettings();
+  AlarmSettings get settings => _settings;
+
+  List<Destination> _savedDestinations = const [];
+  List<Destination> get savedDestinations => _savedDestinations;
+
+  List<JourneyRecord> _journeyHistory = const [];
+  List<JourneyRecord> get journeyHistory => _journeyHistory;
+
+  Destination? _selectedDestination;
+  Destination? get selectedDestination => _selectedDestination;
+
+  Position? _currentPosition;
+  Position? get currentPosition => _currentPosition;
+
+  LocationPermissionState _permissionState = LocationPermissionState.denied;
+  LocationPermissionState get permissionState => _permissionState;
+
+  bool _isOnline = true;
+  bool get isOnline => _isOnline;
+
+  JourneyStatus _journeyStatus = JourneyStatus.idle;
+  JourneyStatus get journeyStatus => _journeyStatus;
+
+  double? _initialDistanceMeters;
+  double? _remainingDistanceMeters;
+  double? get remainingDistanceMeters => _remainingDistanceMeters;
+
+  RouteEstimate? _routeEstimate;
+  RouteEstimate? get routeEstimate => _routeEstimate;
+
+  DateTime? _journeyStartedAt;
+  DateTime? get journeyStartedAt => _journeyStartedAt;
+
+  int _consecutiveInsideCount = 0;
+  DateTime? _lastRouteRefresh;
+  Timer? _snoozeTimer;
+
+  InstalledAppInfo? _installedAppInfo;
+  InstalledAppInfo? get installedAppInfo => _installedAppInfo;
+
+  DateTime? _lastUpdateCheck;
+  DateTime? get lastUpdateCheck => _lastUpdateCheck;
+
+  UpdateCheckResult? _latestUpdateResult;
+  UpdateCheckResult? get latestUpdateResult => _latestUpdateResult;
+
+  StreamSubscription<Position>? _fgPositionSub;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  StreamSubscription<Map<String, dynamic>?>? _bgLocationSub;
+  StreamSubscription<Map<String, dynamic>?>? _bgAlarmSub;
+
+  double get journeyProgress {
+    final init = _initialDistanceMeters;
+    final rem = _remainingDistanceMeters;
+    if (init == null || rem == null || init <= 0) return 0.0;
+    return ((init - rem) / init).clamp(0.0, 1.0);
+  }
+
+  int get suggestedDistanceMeters {
+    final speed = _currentPosition?.speed ?? 0.0;
+    final acc = _currentPosition?.accuracy ?? 15.0;
+    return DistanceService.suggestAlarmDistanceMeters(
+      speedMps: speed,
+      accuracyMeters: acc,
+    );
+  }
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _profile = await _storage.loadProfile();
+    _settings = await _storage.loadSettings();
+    _savedDestinations = await _storage.loadSavedDestinations();
+    _journeyHistory = await _storage.loadJourneyHistory();
+    _lastUpdateCheck = await _storage.loadLastUpdateCheck();
+    _installedAppInfo = await _updateService.getInstalledAppInfo();
+
+    await NotificationService.instance.initialize();
+    await refreshLocationPermissionAndFix();
+
+    final conn = await Connectivity().checkConnectivity();
+    _isOnline = !conn.contains(ConnectivityResult.none);
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
+      _isOnline = !results.contains(ConnectivityResult.none);
+      notifyListeners();
+    });
+
+    _bgLocationSub = BackgroundTrackingService.onLocationUpdate.listen((event) {
+      if (event == null || _journeyStatus != JourneyStatus.tracking) return;
+      final dist = (event['distanceMeters'] as num?)?.toDouble();
+      if (dist != null) {
+        _remainingDistanceMeters = dist;
+        notifyListeners();
+      }
+    });
+
+    _bgAlarmSub = BackgroundTrackingService.onAlarmTriggered.listen((event) {
+      if (_journeyStatus == JourneyStatus.tracking) {
+        _triggerAlarm();
+      }
+    });
+
+    _initialized = true;
+    notifyListeners();
+
+    if (_settings.autoCheckUpdates) {
+      unawaited(checkForUpdates(silent: true));
+    }
+  }
+
+  Future<void> refreshLocationPermissionAndFix() async {
+    _permissionState = await _locationService.checkPermissionState();
+    if (_permissionState == LocationPermissionState.grantedAlways ||
+        _permissionState == LocationPermissionState.grantedWhileInUse) {
+      _currentPosition = await _locationService.getCurrentPosition();
+      _recomputePreviewDistance();
+    }
+    notifyListeners();
+  }
+
+  Future<bool> requestLocationPermission() async {
+    _permissionState = await _locationService.requestForegroundPermission();
+    if (_permissionState == LocationPermissionState.grantedAlways ||
+        _permissionState == LocationPermissionState.grantedWhileInUse) {
+      _currentPosition = await _locationService.getCurrentPosition();
+      _recomputePreviewDistance();
+      notifyListeners();
+      return true;
+    }
+    notifyListeners();
+    return false;
+  }
+
+  Future<void> saveProfile(UserProfile updated) async {
+    _profile = updated;
+    await _storage.saveProfile(updated);
+    if (updated.preferredDistanceMeters != _settings.alarmDistanceMeters) {
+      await updateSettings(
+        _settings.copyWith(alarmDistanceMeters: updated.preferredDistanceMeters),
+      );
+    }
+    notifyListeners();
+  }
+
+  Future<void> updateSettings(AlarmSettings updated) async {
+    _settings = updated;
+    await _storage.saveSettings(updated);
+    notifyListeners();
+  }
+
+  void selectDestination(Destination destination) {
+    _selectedDestination = destination;
+    _recomputePreviewDistance();
+    notifyListeners();
+    unawaited(refreshRouteEstimate());
+  }
+
+  void _recomputePreviewDistance() {
+    if (_currentPosition != null && _selectedDestination != null) {
+      _remainingDistanceMeters = DistanceService.haversineMeters(
+        _currentPosition!.latitude,
+        _currentPosition!.longitude,
+        _selectedDestination!.latitude,
+        _selectedDestination!.longitude,
+      );
+    }
+  }
+
+  Future<List<Destination>> searchDestinations(String query) {
+    return _routeService.searchDestinations(query);
+  }
+
+  Future<void> saveDestination(Destination dest) async {
+    final existingIdx = _savedDestinations.indexWhere((d) => d.id == dest.id);
+    final updated = List<Destination>.from(_savedDestinations);
+    if (existingIdx >= 0) {
+      updated[existingIdx] = dest;
+    } else {
+      updated.insert(0, dest);
+    }
+    _savedDestinations = updated;
+    await _storage.saveDestinations(updated);
+    notifyListeners();
+  }
+
+  Future<void> deleteSavedDestination(String id) async {
+    _savedDestinations = _savedDestinations.where((d) => d.id != id).toList();
+    await _storage.saveDestinations(_savedDestinations);
+    notifyListeners();
+  }
+
+  Future<void> refreshRouteEstimate() async {
+    final pos = _currentPosition;
+    final dest = _selectedDestination;
+    if (pos == null || dest == null) return;
+    _routeEstimate = await _routeService.estimateRoute(
+      originLat: pos.latitude,
+      originLon: pos.longitude,
+      destLat: dest.latitude,
+      destLon: dest.longitude,
+      recentSpeedMps: pos.speed,
+    );
+    _lastRouteRefresh = DateTime.now();
+    notifyListeners();
+  }
+
+  Future<bool> startJourney() async {
+    final dest = _selectedDestination;
+    if (dest == null) return false;
+
+    final hasLocation = await requestLocationPermission();
+    if (!hasLocation) return false;
+    await NotificationService.instance.requestPermission();
+
+    _journeyStatus = JourneyStatus.tracking;
+    _journeyStartedAt = DateTime.now();
+    _consecutiveInsideCount = 0;
+
+    if (_currentPosition != null) {
+      final d = DistanceService.haversineMeters(
+        _currentPosition!.latitude,
+        _currentPosition!.longitude,
+        dest.latitude,
+        dest.longitude,
+      );
+      _initialDistanceMeters = d > _settings.alarmDistanceMeters
+          ? d
+          : _settings.alarmDistanceMeters.toDouble() + 100;
+      _remainingDistanceMeters = d;
+    }
+
+    await BackgroundTrackingService.startTracking(
+      destinationName: dest.name,
+      destLat: dest.latitude,
+      destLon: dest.longitude,
+      radiusMeters: _settings.alarmDistanceMeters,
+    );
+
+    _startForegroundStream();
+    notifyListeners();
+    unawaited(refreshRouteEstimate());
+    return true;
+  }
+
+  void _startForegroundStream() {
+    _fgPositionSub?.cancel();
+    _fgPositionSub = _locationService
+        .positionStream(remainingMeters: _remainingDistanceMeters ?? 5000)
+        .listen((pos) {
+      _currentPosition = pos;
+      if (_journeyStatus != JourneyStatus.tracking || _selectedDestination == null) {
+        notifyListeners();
+        return;
+      }
+
+      final eval = DistanceService.evaluate(
+        currentLat: pos.latitude,
+        currentLon: pos.longitude,
+        accuracyMeters: pos.accuracy,
+        destLat: _selectedDestination!.latitude,
+        destLon: _selectedDestination!.longitude,
+        alarmRadiusMeters: _settings.alarmDistanceMeters,
+        previousConsecutiveInside: _consecutiveInsideCount,
+      );
+      _consecutiveInsideCount = eval.consecutiveInsideCount;
+      _remainingDistanceMeters = eval.distanceMeters;
+      _initialDistanceMeters ??= eval.distanceMeters;
+
+      final shouldRefreshEta = _lastRouteRefresh == null ||
+          DateTime.now().difference(_lastRouteRefresh!).inSeconds >= 30;
+      if (shouldRefreshEta) {
+        unawaited(refreshRouteEstimate());
+      }
+
+      if (eval.shouldTriggerAlarm) {
+        _triggerAlarm();
+      } else {
+        notifyListeners();
+      }
+    });
+  }
+
+  void pauseJourney() {
+    if (_journeyStatus != JourneyStatus.tracking) return;
+    _journeyStatus = JourneyStatus.paused;
+    BackgroundTrackingService.pauseTracking();
+    notifyListeners();
+  }
+
+  void resumeJourney() {
+    if (_journeyStatus != JourneyStatus.paused) return;
+    _journeyStatus = JourneyStatus.tracking;
+    _consecutiveInsideCount = 0;
+    BackgroundTrackingService.resumeTracking();
+    notifyListeners();
+  }
+
+  void _triggerAlarm() {
+    if (_journeyStatus == JourneyStatus.ringing) return;
+    _journeyStatus = JourneyStatus.ringing;
+    AlarmService.instance.startAlarm(
+      toneId: _settings.toneId,
+      soundEnabled: _settings.soundEnabled,
+      vibrationEnabled: _settings.vibrationEnabled,
+      volume: _settings.alarmVolume,
+    );
+    notifyListeners();
+  }
+
+  void testTriggerAlarmNow() {
+    _triggerAlarm();
+  }
+
+  Future<void> snoozeAlarm() async {
+    await AlarmService.instance.stopAlarm();
+    await NotificationService.instance.cancelAlarmNotification();
+    _journeyStatus = JourneyStatus.snoozed;
+    notifyListeners();
+
+    _snoozeTimer?.cancel();
+    _snoozeTimer = Timer(Duration(minutes: _settings.snoozeMinutes), () {
+      if (_journeyStatus == JourneyStatus.snoozed) {
+        _triggerAlarm();
+      }
+    });
+  }
+
+  Future<void> dismissAndCompleteJourney({bool arrivedSafely = true}) async {
+    _snoozeTimer?.cancel();
+    await AlarmService.instance.stopAlarm();
+    await NotificationService.instance.cancelAlarmNotification();
+    await _fgPositionSub?.cancel();
+    _fgPositionSub = null;
+    BackgroundTrackingService.stopTracking();
+
+    final dest = _selectedDestination;
+    final started = _journeyStartedAt;
+    if (dest != null && started != null) {
+      final record = JourneyRecord(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        destination: dest,
+        startedAt: started,
+        completedAt: DateTime.now(),
+        alarmDistanceMeters: _settings.alarmDistanceMeters,
+        totalDistanceMeters: _initialDistanceMeters ?? _remainingDistanceMeters ?? 0,
+        arrivedSafely: arrivedSafely,
+      );
+      _journeyHistory = [record, ..._journeyHistory];
+      await _storage.saveJourneyHistory(_journeyHistory);
+    }
+
+    _journeyStatus = JourneyStatus.idle;
+    _journeyStartedAt = null;
+    _initialDistanceMeters = null;
+    _consecutiveInsideCount = 0;
+    notifyListeners();
+  }
+
+  Future<void> clearHistory() async {
+    _journeyHistory = const [];
+    await _storage.saveJourneyHistory(const []);
+    notifyListeners();
+  }
+
+  Future<UpdateCheckResult> checkForUpdates({bool silent = false}) async {
+    final result = await _updateService.checkForUpdates(_settings.updateManifestUrl);
+    _latestUpdateResult = result;
+    _lastUpdateCheck = DateTime.now();
+    await _storage.saveLastUpdateCheck(_lastUpdateCheck!);
+    if (!silent) notifyListeners();
+    return result;
+  }
+
+  Future<String?> downloadAndInstallUpdate(
+    void Function(double progress) onProgress,
+  ) async {
+    final manifest = _latestUpdateResult?.manifest;
+    if (manifest == null) return 'No update manifest loaded.';
+    return _updateService.downloadAndInstallApk(
+      manifest: manifest,
+      onProgress: onProgress,
+    );
+  }
+
+  @override
+  void dispose() {
+    _snoozeTimer?.cancel();
+    _fgPositionSub?.cancel();
+    _connectivitySub?.cancel();
+    _bgLocationSub?.cancel();
+    _bgAlarmSub?.cancel();
+    super.dispose();
+  }
+}

@@ -1,141 +1,144 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
-import '../models/alarm_model.dart';
-import '../models/destination.dart';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:vibration/vibration.dart';
 
-class AlarmService extends ChangeNotifier {
-  static final AlarmService _instance = AlarmService._internal();
-  factory AlarmService() => _instance;
-  AlarmService._internal();
+class AlarmService {
+  AlarmService._();
 
-  Destination _selectedDestination = Destination.chennaiCentral;
-  Destination get selectedDestination => _selectedDestination;
+  static final AlarmService instance = AlarmService._();
 
-  int _triggerRadiusMeters = 500;
-  int get triggerRadiusMeters => _triggerRadiusMeters;
+  final AudioPlayer _player = AudioPlayer();
+  Timer? _vibrationTimer;
+  bool _isPlaying = false;
 
-  AlarmState _state = AlarmState.idle;
-  AlarmState get state => _state;
+  bool get isPlaying => _isPlaying;
 
-  // Real-time Telemetry values
-  double _remainingDistanceKm = 2.4;
-  double get remainingDistanceKm => _remainingDistanceKm;
+  Future<void> startAlarm({
+    required String toneId,
+    required bool soundEnabled,
+    required bool vibrationEnabled,
+    required double volume,
+  }) async {
+    if (_isPlaying) return;
+    _isPlaying = true;
 
-  double _totalTripKm = 14.2;
-  double get totalTripKm => _totalTripKm;
+    if (soundEnabled) {
+      await _playLoopingTone(toneId, volume.clamp(0.1, 1.0));
+    }
 
-  double get progressRatio {
-    if (_totalTripKm <= 0) return 0.0;
-    final covered = _totalTripKm - _remainingDistanceKm;
-    return (covered / _totalTripKm).clamp(0.0, 1.0);
+    if (vibrationEnabled) {
+      await _startVibrationLoop();
+    }
   }
 
-  int _gpsAccuracyMeters = 8;
-  int get gpsAccuracyMeters => _gpsAccuracyMeters;
-
-  int _transitSpeedKmh = 38;
-  int get transitSpeedKmh => _transitSpeedKmh;
-
-  int _etaMinutes = 6;
-  int get etaMinutes => _etaMinutes;
-
-  String _approachingStation = 'Approaching Basin Bridge Jn';
-  String get approachingStation => _approachingStation;
-
-  Timer? _simulationTimer;
-  Timer? _snoozeTimer;
-
-  void setDestination(Destination destination) {
-    _selectedDestination = destination;
-    _totalTripKm = destination.distanceKm;
-    _remainingDistanceKm = 2.4; // Initial demonstration remaining
-    _etaMinutes = 6;
-    notifyListeners();
-  }
-
-  void setTriggerRadius(int meters) {
-    _triggerRadiusMeters = meters;
-    notifyListeners();
-  }
-
-  void startAlarm() {
-    _state = AlarmState.monitoring;
-    _remainingDistanceKm = 2.4;
-    _etaMinutes = 6;
-    _startSimulation();
-    notifyListeners();
-  }
-
-  void cancelAlarm() {
-    _stopSimulation();
-    _snoozeTimer?.cancel();
-    _state = AlarmState.idle;
-    notifyListeners();
-  }
-
-  void dismissAlarm() {
-    _stopSimulation();
-    _snoozeTimer?.cancel();
-    _state = AlarmState.dismissed;
-    notifyListeners();
-  }
-
-  void snooze(int seconds) {
-    _stopSimulation();
-    _state = AlarmState.snoozed;
-    notifyListeners();
-
-    _snoozeTimer?.cancel();
-    _snoozeTimer = Timer(Duration(seconds: seconds), () {
-      _state = AlarmState.triggered;
-      notifyListeners();
-    });
-  }
-
-  void triggerAlarmNow() {
-    _stopSimulation();
-    _remainingDistanceKm = (_triggerRadiusMeters * 0.95) / 1000.0; // Inside geofence
-    _state = AlarmState.triggered;
-    notifyListeners();
-  }
-
-  void _startSimulation() {
-    _simulationTimer?.cancel();
-    _simulationTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
-      if (_state != AlarmState.monitoring) {
-        timer.cancel();
-        return;
-      }
-
-      // Decrement distance by 150m every 2 seconds
-      final currentMeters = _remainingDistanceKm * 1000.0;
-      final newMeters = currentMeters - 150.0;
-
-      if (newMeters <= _triggerRadiusMeters) {
-        _remainingDistanceKm = (newMeters / 1000.0).clamp(0.1, 100.0);
-        _state = AlarmState.triggered;
-        timer.cancel();
-        notifyListeners();
-      } else {
-        _remainingDistanceKm = newMeters / 1000.0;
-        _etaMinutes = (_remainingDistanceKm / (_transitSpeedKmh / 60.0)).ceil();
-        // Dynamic minor jitter for honest GPS telemetry
-        _gpsAccuracyMeters = 8 + (timer.tick % 5);
-        _transitSpeedKmh = 36 + (timer.tick % 7);
-        notifyListeners();
+  Future<void> previewTone(String toneId, double volume) async {
+    await stopAlarm();
+    _isPlaying = true;
+    await _playLoopingTone(toneId, volume.clamp(0.1, 1.0), loop: false);
+    Future.delayed(const Duration(seconds: 3), () {
+      if (_isPlaying) {
+        stopAlarm();
       }
     });
   }
 
-  void _stopSimulation() {
-    _simulationTimer?.cancel();
-    _simulationTimer = null;
+  Future<void> stopAlarm() async {
+    _isPlaying = false;
+    _vibrationTimer?.cancel();
+    _vibrationTimer = null;
+    try {
+      await _player.stop();
+    } catch (_) {}
+    try {
+      await Vibration.cancel();
+    } catch (_) {}
   }
 
-  @override
-  void dispose() {
-    _stopSimulation();
-    _snoozeTimer?.cancel();
-    super.dispose();
+  Future<void> _playLoopingTone(
+    String toneId,
+    double volume, {
+    bool loop = true,
+  }) async {
+    try {
+      final file = await _ensureToneWavFile(toneId);
+      await _player.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
+      await _player.setVolume(volume);
+      await _player.play(DeviceFileSource(file.path));
+    } catch (_) {}
+  }
+
+  Future<void> _startVibrationLoop() async {
+    try {
+      final hasVibrator = await Vibration.hasVibrator();
+      if (hasVibrator != true) return;
+      Vibration.vibrate(pattern: [0, 600, 300, 600, 300]);
+      _vibrationTimer?.cancel();
+      _vibrationTimer = Timer.periodic(const Duration(milliseconds: 2200), (_) {
+        if (_isPlaying) {
+          Vibration.vibrate(pattern: [0, 600, 300, 600, 300]);
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<File> _ensureToneWavFile(String toneId) async {
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/travel_alarm_$toneId.wav');
+    if (await file.exists()) return file;
+
+    final bytes = _generateToneWavBytes(toneId);
+    await file.writeAsBytes(bytes, flush: true);
+    return file;
+  }
+
+  Uint8List _generateToneWavBytes(String toneId) {
+    const sampleRate = 22050;
+    const durationSeconds = 2;
+    const totalSamples = sampleRate * durationSeconds;
+    final dataSize = totalSamples * 2;
+    final byteData = ByteData(44 + dataSize);
+
+    // RIFF WAV header
+    void writeAscii(int offset, String s) {
+      for (int i = 0; i < s.length; i++) {
+        byteData.setUint8(offset + i, s.codeUnitAt(i));
+      }
+    }
+
+    writeAscii(0, 'RIFF');
+    byteData.setUint32(4, 36 + dataSize, Endian.little);
+    writeAscii(8, 'WAVE');
+    writeAscii(12, 'fmt ');
+    byteData.setUint32(16, 16, Endian.little);
+    byteData.setUint16(20, 1, Endian.little); // PCM
+    byteData.setUint16(22, 1, Endian.little); // Mono
+    byteData.setUint32(24, sampleRate, Endian.little);
+    byteData.setUint32(28, sampleRate * 2, Endian.little);
+    byteData.setUint16(32, 2, Endian.little);
+    byteData.setUint16(34, 16, Endian.little);
+    writeAscii(36, 'data');
+    byteData.setUint32(40, dataSize, Endian.little);
+
+    final (f1, f2) = switch (toneId) {
+      'morning_bell' => (660.0, 880.0),
+      'transit_alert' => (920.0, 620.0),
+      'deep_pulse' => (440.0, 554.37),
+      _ => (587.33, 783.99), // gentle_chime
+    };
+
+    for (int i = 0; i < totalSamples; i++) {
+      final t = i / sampleRate;
+      final cycle = (t * 2.0) % 1.0;
+      final env = cycle < 0.75 ? math.sin((cycle / 0.75) * math.pi) : 0.0;
+      final freq = (t % 1.0) < 0.5 ? f1 : f2;
+      final sample = (math.sin(2 * math.pi * freq * t) * env * 0.78 * 32767).round();
+      byteData.setInt16(44 + i * 2, sample.clamp(-32767, 32767), Endian.little);
+    }
+
+    return byteData.buffer.asUint8List();
   }
 }

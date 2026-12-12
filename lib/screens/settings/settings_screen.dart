@@ -1,0 +1,276 @@
+import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/distance_formatter.dart';
+import '../../services/alarm_service.dart';
+import '../../state/app_state.dart';
+import '../destination/alarm_distance_screen.dart';
+import '../updates/app_update_screen.dart';
+import 'about_screen.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _checkingUpdates = false;
+
+  Future<void> _checkUpdates(AppState state) async {
+    setState(() => _checkingUpdates = true);
+    final res = await state.checkForUpdates();
+    if (!mounted) return;
+    setState(() => _checkingUpdates = false);
+
+    if (res.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.errorMessage!)),
+      );
+      return;
+    }
+
+    if (res.updateAvailable && res.manifest != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AppUpdateScreen(checkResult: res),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("You're using the latest version.")),
+      );
+    }
+  }
+
+  Future<void> _editUpdateUrl(AppState state) async {
+    final controller = TextEditingController(text: state.settings.updateManifestUrl);
+    final updated = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Update Manifest URL'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(hintText: 'https://your-domain.com/releases/manifest.json'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (updated != null && updated.isNotEmpty) {
+      await state.updateSettings(state.settings.copyWith(updateManifestUrl: updated));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AppState>(
+      builder: (context, state, _) {
+        final s = state.settings;
+        final appInfo = state.installedAppInfo;
+        final lastCheck = state.lastUpdateCheck;
+        final lastCheckText = lastCheck == null
+            ? 'Never'
+            : '${lastCheck.year}-${lastCheck.month.toString().padLeft(2, '0')}-${lastCheck.day.toString().padLeft(2, '0')}';
+
+        return Scaffold(
+          appBar: AppBar(title: const Text('Settings')),
+          body: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              _sectionTitle('Alarm Preferences'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: const Text('Default Wake-Up Distance'),
+                      subtitle: Text(
+                        DistanceFormatter.formatMeters(s.alarmDistanceMeters.toDouble()),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AlarmDistanceScreen()),
+                      ),
+                    ),
+                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    SwitchListTile(
+                      title: const Text('Alarm Sound'),
+                      value: s.soundEnabled,
+                      onChanged: (v) => state.updateSettings(s.copyWith(soundEnabled: v)),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Vibration'),
+                      value: s.vibrationEnabled,
+                      onChanged: (v) => state.updateSettings(s.copyWith(vibrationEnabled: v)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: Row(
+                        children: [
+                          const Text('Volume', style: TextStyle(fontSize: 13)),
+                          Expanded(
+                            child: Slider(
+                              value: s.alarmVolume,
+                              min: 0.2,
+                              max: 1.0,
+                              onChanged: (v) => state.updateSettings(s.copyWith(alarmVolume: v)),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Preview Alarm Tone',
+                            icon: const Icon(Icons.volume_up_rounded, color: AppColors.primary),
+                            onPressed: () => AlarmService.instance.previewTone(s.toneId, s.alarmVolume),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    ListTile(
+                      title: const Text('Alarm Tone'),
+                      subtitle: Text(
+                        AppConstants.alarmTones
+                            .firstWhere(
+                              (t) => t.id == s.toneId,
+                              orElse: () => AppConstants.alarmTones.first,
+                            )
+                            .name,
+                      ),
+                      trailing: DropdownButton<String>(
+                        value: s.toneId,
+                        underline: const SizedBox.shrink(),
+                        items: AppConstants.alarmTones
+                            .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name)))
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            state.updateSettings(s.copyWith(toneId: val));
+                          }
+                        },
+                      ),
+                    ),
+                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    ListTile(
+                      title: const Text('Snooze Duration'),
+                      trailing: DropdownButton<int>(
+                        value: s.snoozeMinutes,
+                        underline: const SizedBox.shrink(),
+                        items: const [1, 2, 5, 10]
+                            .map((m) => DropdownMenuItem(value: m, child: Text('$m min')))
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            state.updateSettings(s.copyWith(snoozeMinutes: val));
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              _sectionTitle('App Updates'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.system_update_rounded, color: AppColors.primary),
+                      title: Text(
+                        'Version ${appInfo?.version ?? '1.0.0'} (Build ${appInfo?.buildNumber ?? 1})',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text('Last checked: $lastCheckText'),
+                      trailing: FilledButton(
+                        onPressed: _checkingUpdates ? null : () => _checkUpdates(state),
+                        style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                        child: _checkingUpdates
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Check'),
+                      ),
+                    ),
+                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    SwitchListTile(
+                      title: const Text('Automatic Update Checks'),
+                      value: s.autoCheckUpdates,
+                      onChanged: (v) => state.updateSettings(s.copyWith(autoCheckUpdates: v)),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Update Notifications'),
+                      value: s.updateNotifications,
+                      onChanged: (v) => state.updateSettings(s.copyWith(updateNotifications: v)),
+                    ),
+                    ListTile(
+                      title: const Text('Update Server Endpoint'),
+                      subtitle: Text(
+                        s.updateManifestUrl,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      trailing: const Icon(Icons.edit_rounded, size: 18),
+                      onTap: () => _editUpdateUrl(state),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              _sectionTitle('System & About'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.security_rounded, color: AppColors.primary),
+                      title: const Text('Android App Permissions'),
+                      subtitle: const Text('Location, background access, notifications & battery'),
+                      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                      onTap: openAppSettings,
+                    ),
+                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    ListTile(
+                      leading: const Icon(Icons.info_outline_rounded, color: AppColors.primary),
+                      title: const Text('About Travel Alarm'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AboutScreen()),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, left: 4),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.0,
+          color: AppColors.textSecondary,
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,476 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/distance_formatter.dart';
+import '../../models/destination.dart';
+import '../../models/journey.dart';
+import '../../services/location_service.dart';
+import '../../state/app_state.dart';
+import '../../widgets/custom_buttons.dart';
+import '../../widgets/destination_cards.dart';
+import '../../widgets/distance_selector.dart';
+import '../../widgets/travel_alarm_logo.dart';
+import '../destination/alarm_distance_screen.dart';
+import '../destination/destination_search_screen.dart';
+import '../destination/map_selection_screen.dart';
+import '../destination/saved_destinations_screen.dart';
+import '../history/journey_history_screen.dart';
+import '../profile/user_profile_screen.dart';
+import '../settings/settings_screen.dart';
+import '../tracking/journey_confirmation_screen.dart';
+import '../tracking/live_tracking_screen.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  String _greeting(String name) {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning, $name!';
+    if (hour < 17) return 'Good afternoon, $name!';
+    return 'Good evening, $name!';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AppState>(
+      builder: (context, state, _) {
+        final pos = state.currentPosition;
+        final gpsReady = state.permissionState == LocationPermissionState.grantedAlways ||
+            state.permissionState == LocationPermissionState.grantedWhileInUse;
+        final selected = state.selectedDestination;
+        final isActiveJourney = state.journeyStatus == JourneyStatus.tracking ||
+            state.journeyStatus == JourneyStatus.paused ||
+            state.journeyStatus == JourneyStatus.ringing ||
+            state.journeyStatus == JourneyStatus.snoozed;
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: RefreshIndicator(
+              onRefresh: state.refreshLocationPermissionAndFix,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+                children: [
+                  // Header
+                  Row(
+                    children: [
+                      const TravelAlarmLogo(size: 42),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _greeting(state.profile.displayName),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const Text(
+                              'Ready for your journey?',
+                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Settings',
+                        icon: const Icon(Icons.settings_outlined, color: AppColors.textPrimary),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const UserProfileScreen()),
+                        ),
+                        child: CircleAvatar(
+                          radius: 19,
+                          backgroundColor: AppColors.lavenderContainer,
+                          child: Text(
+                            state.profile.initials,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // GPS & Connectivity Pill
+                  Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: state.requestLocationPermission,
+                          borderRadius: BorderRadius.circular(30),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(30),
+                              border: Border.all(color: AppColors.lavenderBorder),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.circle,
+                                  size: 10,
+                                  color: !gpsReady
+                                      ? AppColors.gpsLost
+                                      : (pos != null && pos.accuracy <= 25
+                                          ? AppColors.gpsGood
+                                          : AppColors.gpsFair),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    !gpsReady
+                                        ? 'Tap to enable GPS location'
+                                        : (pos == null
+                                            ? 'Acquiring GPS fix...'
+                                            : 'GPS Ready • ±${pos.accuracy.round()}m'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                ),
+                                if (!state.isOnline)
+                                  const Padding(
+                                    padding: EdgeInsets.only(left: 6),
+                                    child: Text(
+                                      'Offline',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.gpsFair,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (isActiveJourney && selected != null) ...[
+                    _activeJourneyBanner(context, state, selected),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Destination Search Card (Stitch-inspired focal card)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: AppColors.lavenderBorder),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.cardShadow,
+                          blurRadius: 16,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Where are you heading?',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const DestinationSearchScreen()),
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: AppColors.background,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.lavenderBorder),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.search_rounded, color: AppColors.primary),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    selected?.name ?? 'Search bus stop, railway station, city...',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: selected == null
+                                          ? AppColors.textMuted
+                                          : AppColors.textPrimary,
+                                      fontWeight:
+                                          selected == null ? FontWeight.w400 : FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(builder: (_) => const MapSelectionScreen()),
+                                ),
+                                icon: const Icon(Icons.map_outlined, size: 18),
+                                label: const Text('Pick on Map'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const SavedDestinationsScreen(),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.bookmarks_outlined, size: 18),
+                                label: const Text('Saved'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Quick Alarm Distance Selector Card
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: AppColors.lavenderBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Wake-Up Distance',
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const AlarmDistanceScreen()),
+                              ),
+                              child: const Text('Customize'),
+                            ),
+                          ],
+                        ),
+                        DistanceSelector(
+                          selectedMeters: state.settings.alarmDistanceMeters,
+                          showSlider: false,
+                          onChanged: (meters) {
+                            state.updateSettings(
+                              state.settings.copyWith(alarmDistanceMeters: meters),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Primary Start CTA
+                  PrimaryPillButton(
+                    label: 'Start Travel Alarm',
+                    icon: Icons.notifications_active_rounded,
+                    onPressed: () {
+                      if (selected == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Please select a destination first.'),
+                          ),
+                        );
+                        return;
+                      }
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const JourneyConfirmationScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 22),
+
+                  // Quick Shortcuts: Home, College/Work, Favourites
+                  if (state.profile.homeDestination != null ||
+                      state.profile.workOrCollegeDestination != null ||
+                      state.savedDestinations.isNotEmpty) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Quick Destinations',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const SavedDestinationsScreen()),
+                          ),
+                          child: const Text('See all'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (state.profile.homeDestination != null) ...[
+                      DestinationShortcutCard(
+                        title: 'Home • ${state.profile.homeDestination!.name}',
+                        subtitle: state.profile.homeDestination!.subtitle,
+                        icon: Icons.home_rounded,
+                        isSelected: selected?.id == state.profile.homeDestination!.id,
+                        onTap: () => state.selectDestination(state.profile.homeDestination!),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (state.profile.workOrCollegeDestination != null) ...[
+                      DestinationShortcutCard(
+                        title: 'Work / College • ${state.profile.workOrCollegeDestination!.name}',
+                        subtitle: state.profile.workOrCollegeDestination!.subtitle,
+                        icon: Icons.work_rounded,
+                        isSelected: selected?.id == state.profile.workOrCollegeDestination!.id,
+                        onTap: () =>
+                            state.selectDestination(state.profile.workOrCollegeDestination!),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    ...state.savedDestinations.take(3).map(
+                          (d) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: DestinationShortcutCard(
+                              title: d.name,
+                              subtitle: d.subtitle.isEmpty
+                                  ? '${d.latitude.toStringAsFixed(4)}, ${d.longitude.toStringAsFixed(4)}'
+                                  : d.subtitle,
+                              icon: iconForCategory(d.category),
+                              isSelected: selected?.id == d.id,
+                              onTap: () => state.selectDestination(d),
+                            ),
+                          ),
+                        ),
+                  ],
+
+                  // Recent Journeys
+                  if (state.journeyHistory.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Recent Journeys',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const JourneyHistoryScreen()),
+                          ),
+                          child: const Text('History'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ...state.journeyHistory.take(2).map(
+                          (j) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: DestinationShortcutCard(
+                              title: j.destination.name,
+                              subtitle:
+                                  '${DistanceFormatter.formatMeters(j.totalDistanceMeters)} • Tap to reuse',
+                              icon: Icons.history_rounded,
+                              onTap: () => state.selectDestination(j.destination),
+                            ),
+                          ),
+                        ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _activeJourneyBanner(
+    BuildContext context,
+    AppState state,
+    Destination selected,
+  ) {
+    final rem = state.remainingDistanceMeters;
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const LiveTrackingScreen()),
+      ),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.near_me_rounded, color: Colors.white),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    state.journeyStatus == JourneyStatus.paused
+                        ? 'Journey Paused'
+                        : 'Tracking to ${selected.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    rem != null
+                        ? '${DistanceFormatter.formatMeters(rem)} remaining • Tap to view'
+                        : 'Tap to open live tracking',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}
