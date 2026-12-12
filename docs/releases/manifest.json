@@ -1,17 +1,17 @@
 {
   "app_name": "Travel Alarm",
-  "latest_version": "1.2.2",
-  "build_number": 5,
+  "latest_version": "1.2.3",
+  "build_number": 6,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-12",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "dc818bb231a75fc97fc7424693242d35028924cd18ab49e9428c27aad9207f75",
-  "file_size": "52.8 MB",
+  "sha256": "45d0200cee79fdf1ef374d5e27d65ed5e1d7e568083e7f80b3d85c6f0b89c48b",
+  "file_size": "52.9 MB",
   "force_update": false,
   "release_notes": [
+    "Added interactive OpenStreetMap pin-drop directly inside Personal Information",
     "Instant Start Journey navigation with zero GPS-fix blocking latency",
-    "In-app Update Reminder banner on Home Screen when a new version is available",
-    "Google Maps-style live destination status notification (distance, ETA, arrival time)",
-    "Single full-width Stop Tracking button with immediate response"
+    "In-app Update Reminder banner on Home Screen",
+    "Google Maps-style live destination status notification (distance, ETA, arrival time)"
   ]
 }

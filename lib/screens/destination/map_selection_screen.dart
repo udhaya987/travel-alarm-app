@@ -11,7 +11,12 @@ import '../../state/app_state.dart';
 import '../../widgets/custom_buttons.dart';
 
 class MapSelectionScreen extends StatefulWidget {
-  const MapSelectionScreen({super.key});
+  const MapSelectionScreen({
+    super.key,
+    this.returnSelectionOnly = false,
+  });
+
+  final bool returnSelectionOnly;
 
   @override
   State<MapSelectionScreen> createState() => _MapSelectionScreenState();
@@ -26,10 +31,12 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
   @override
   void initState() {
     super.initState();
-    _pendingDest = context.read<AppState>().selectedDestination;
-    _previewRoute = context.read<AppState>().routeEstimate;
-    if (_pendingDest != null && _previewRoute == null) {
-      _fetchPreviewRoute(_pendingDest!);
+    if (!widget.returnSelectionOnly) {
+      _pendingDest = context.read<AppState>().selectedDestination;
+      _previewRoute = context.read<AppState>().routeEstimate;
+      if (_pendingDest != null && _previewRoute == null) {
+        _fetchPreviewRoute(_pendingDest!);
+      }
     }
   }
 
@@ -241,6 +248,10 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
                         onPressed: _pendingDest == null
                             ? null
                             : () {
+                                if (widget.returnSelectionOnly) {
+                                  Navigator.of(context).pop(_pendingDest);
+                                  return;
+                                }
                                 state.selectDestination(_pendingDest!);
                                 Navigator.of(context).pop(true);
                               },

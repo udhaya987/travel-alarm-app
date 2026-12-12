@@ -112,19 +112,29 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            if (!widget.returnSelectionOnly)
-              OutlinedButton.icon(
-                onPressed: () async {
+            OutlinedButton.icon(
+              onPressed: () async {
+                if (widget.returnSelectionOnly) {
+                  final picked = await Navigator.of(context).push<Destination>(
+                    MaterialPageRoute(
+                      builder: (_) => const MapSelectionScreen(returnSelectionOnly: true),
+                    ),
+                  );
+                  if (picked != null && mounted) {
+                    Navigator.of(context).pop(picked);
+                  }
+                } else {
                   final confirmed = await Navigator.of(context).push<bool>(
                     MaterialPageRoute(builder: (_) => const MapSelectionScreen()),
                   );
                   if (confirmed == true && mounted) {
                     Navigator.of(context).pop();
                   }
-                },
-                icon: const Icon(Icons.map_rounded),
-                label: const Text('Select on OpenStreetMap'),
-              ),
+                }
+              },
+              icon: const Icon(Icons.map_rounded),
+              label: const Text('Select on OpenStreetMap'),
+            ),
             const SizedBox(height: 14),
             if (_error != null)
               Container(
