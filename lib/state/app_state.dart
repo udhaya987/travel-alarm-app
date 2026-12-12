@@ -62,6 +62,7 @@ class AppState extends ChangeNotifier {
   JourneyStatus get journeyStatus => _journeyStatus;
 
   double? _initialDistanceMeters;
+  double? _initialRoadDistanceMeters;
   double? _remainingDistanceMeters;
   double? get remainingDistanceMeters => _remainingDistanceMeters;
 
@@ -204,6 +205,10 @@ class AppState extends ChangeNotifier {
 
   void selectDestination(Destination destination) {
     _selectedDestination = destination;
+    _routeEstimate = null;
+    _lastRouteRefresh = null;
+    _straightLineAtLastRoute = null;
+    _initialRoadDistanceMeters = null;
     _recomputePreviewDistance();
     notifyListeners();
     unawaited(refreshRouteEstimate());
@@ -263,6 +268,11 @@ class AppState extends ChangeNotifier {
     _lastRouteRefresh = DateTime.now();
     _lastRouteOrigin = pos;
     _straightLineAtLastRoute = straightNow;
+    if (_journeyStatus != JourneyStatus.idle &&
+        _routeEstimate != null &&
+        _routeEstimate!.isExactRoute) {
+      _initialRoadDistanceMeters ??= _routeEstimate!.distanceMeters;
+    }
     notifyListeners();
   }
 
@@ -284,6 +294,9 @@ class AppState extends ChangeNotifier {
     _journeyStatus = JourneyStatus.tracking;
     _journeyStartedAt = DateTime.now();
     _consecutiveInsideCount = 0;
+    _initialRoadDistanceMeters = (_routeEstimate != null && _routeEstimate!.isExactRoute)
+        ? _routeEstimate!.distanceMeters
+        : null;
 
     if (_currentPosition != null) {
       final d = DistanceService.haversineMeters(
@@ -415,12 +428,17 @@ class AppState extends ChangeNotifier {
 
     final dest = _selectedDestination;
     final started = _journeyStartedAt;
-    final totalDist = _initialDistanceMeters ?? _remainingDistanceMeters ?? 0;
+    final totalDist = _initialRoadDistanceMeters ??
+        (_routeEstimate?.isExactRoute == true ? _routeEstimate!.distanceMeters : null) ??
+        _initialDistanceMeters ??
+        _remainingDistanceMeters ??
+        0;
 
     // Immediately transition state to idle so UI & listeners stop right away
     _journeyStatus = JourneyStatus.idle;
     _journeyStartedAt = null;
     _initialDistanceMeters = null;
+    _initialRoadDistanceMeters = null;
     _consecutiveInsideCount = 0;
     notifyListeners();
 
