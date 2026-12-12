@@ -1,17 +1,17 @@
 {
   "app_name": "Travel Alarm",
-  "latest_version": "1.2.4",
-  "build_number": 7,
+  "latest_version": "1.3.0",
+  "build_number": 8,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-12",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "f506624c4948d27b0adebc796bc14c571d81ca79f48577ecbd27c077b22acf11",
-  "file_size": "52.9 MB",
+  "sha256": "2179bc2bc9e7ebe827039073ab6be543e47b3ed84fb26c43513c671b7b22953d",
+  "file_size": "52.7 MB",
   "force_update": false,
   "release_notes": [
-    "Fixed ETA minutes and Arrival Time to match exactly across all screens",
-    "Unified Home tracking banner distance with Live Tracking road distance",
-    "Added interactive OpenStreetMap pin-drop inside Personal Information",
-    "Instant Start Journey navigation + Google Maps-style live status notification"
+    "Complete bright cyan-blue & white light theme across all screens and controls",
+    "Integrated official IN TIME app logo across splash, header, about screen, and adaptive launcher icon",
+    "Added gradient primary action buttons and refined system bar styling",
+    "Preserved all OpenStreetMap, GPS background tracking, and voice alarm features"
   ]
 }

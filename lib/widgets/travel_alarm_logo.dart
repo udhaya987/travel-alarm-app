@@ -17,7 +17,9 @@ class TravelAlarmLogo extends StatelessWidget {
     return Container(
       width: size,
       height: size,
+      padding: EdgeInsets.all(size * 0.06),
       decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: radius,
         border: showBackground
             ? Border.all(color: AppColors.lavenderBorder, width: 1.5)
@@ -33,12 +35,10 @@ class TravelAlarmLogo extends StatelessWidget {
             : null,
       ),
       child: ClipRRect(
-        borderRadius: radius,
+        borderRadius: BorderRadius.circular(size * 0.18),
         child: Image.asset(
           'assets/images/app_logo.jpg',
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
+          fit: BoxFit.contain,
         ),
       ),
     );
