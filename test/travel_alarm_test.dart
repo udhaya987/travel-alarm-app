@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:travel_alarm_app/core/constants/app_constants.dart';
 import 'package:travel_alarm_app/core/utils/distance_formatter.dart';
 import 'package:travel_alarm_app/models/alarm_settings.dart';
 import 'package:travel_alarm_app/models/destination.dart';
@@ -12,6 +13,7 @@ import 'package:travel_alarm_app/screens/home/home_screen.dart';
 import 'package:travel_alarm_app/screens/profile/user_profile_screen.dart';
 import 'package:travel_alarm_app/screens/settings/about_screen.dart';
 import 'package:travel_alarm_app/screens/settings/settings_screen.dart';
+import 'package:travel_alarm_app/screens/settings/sound_selection_screen.dart';
 import 'package:travel_alarm_app/screens/tracking/journey_confirmation_screen.dart';
 import 'package:travel_alarm_app/screens/tracking/live_tracking_screen.dart';
 import 'package:travel_alarm_app/services/distance_service.dart';
@@ -148,13 +150,17 @@ void main() {
 
       const settings = AlarmSettings(
         alarmDistanceMeters: 750,
-        toneId: 'high_low_chime',
+        toneId: 'digital_futuristic',
         voiceAnnouncementEnabled: false,
+        fontScale: 1.15,
+        themeColorKey: 'teal',
       );
       final restoredSettings = AlarmSettings.fromJson(settings.toJson());
       expect(restoredSettings.alarmDistanceMeters, 750);
-      expect(restoredSettings.toneId, 'high_low_chime');
+      expect(restoredSettings.toneId, 'digital_futuristic');
       expect(restoredSettings.voiceAnnouncementEnabled, isFalse);
+      expect(restoredSettings.fontScale, 1.15);
+      expect(restoredSettings.themeColorKey, 'teal');
     });
 
     test('compares semantic versions and build numbers accurately', () {
@@ -363,6 +369,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LiveTrackingScreen), findsNothing);
       expect(state.journeyStatus, JourneyStatus.idle);
+    });
+
+    testWidgets('SoundSelectionScreen lists all 10 distinct sounds and updates default',
+        (tester) async {
+      expect(AppConstants.alarmTones.length, 10);
+      expect(
+        AppConstants.alarmTones.map((t) => t.id).toSet().length,
+        10,
+      );
+
+      final state = AppState();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: const MaterialApp(
+            home: SoundSelectionScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('10 ORIGINAL ALARM SOUNDS'), findsOneWidget);
+      expect(find.text('Classic Mechanical Bell'), findsOneWidget);
+      expect(find.text('Test Selected Alarm'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Industrial Siren'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Industrial Siren'), findsOneWidget);
+
+      final selectButtons = find.widgetWithText(FilledButton, 'Select');
+      expect(selectButtons, findsWidgets);
+      await tester.tap(selectButtons.last);
+      await tester.pumpAndSettle();
+      expect(state.settings.toneId, isNot(AppConstants.defaultToneId));
     });
   });
 }

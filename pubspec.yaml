@@ -1,7 +1,7 @@
 name: travel_alarm_app
 description: "Travel Alarm - Never Miss Your Destination. GPS-driven destination wake-up alarm."
 publish_to: 'none'
-version: 1.4.0+14
+version: 1.5.0+15
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -37,3 +37,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/app_logo.jpg
+    - assets/sounds/

@@ -25,48 +25,67 @@ class AppConstants {
 
   static const int defaultSnoozeMinutes = 2;
 
+  static const String defaultToneId = 'classic_mechanical_bell';
+
   static const List<AlarmToneOption> alarmTones = [
     AlarmToneOption(
-      id: 'tritone_siren',
-      name: 'Tri-Tone Transit Alert',
-      subtitle: 'Distinctive 3-pitch repeating wake pattern',
+      id: 'classic_mechanical_bell',
+      name: 'Classic Mechanical Bell',
+      subtitle: 'Traditional twin alarm-clock hammer ringing',
     ),
     AlarmToneOption(
-      id: 'pulse_beacon',
-      name: 'Pulse Beacon',
-      subtitle: 'Alternating high-low alert with crisp harmonics',
+      id: 'digital_futuristic',
+      name: 'Digital Futuristic',
+      subtitle: 'Sci-fi FM electronic sweep & arpeggio',
     ),
     AlarmToneOption(
-      id: 'high_low_chime',
-      name: 'High-Low Wake',
-      subtitle: 'Wide octave-jump interval for music listeners',
+      id: 'orchestral_wake',
+      name: 'Orchestral Wake',
+      subtitle: 'Dramatic brass and string ensemble stabs',
     ),
     AlarmToneOption(
-      id: 'rapid_bell',
-      name: 'Rapid Transit Bell',
-      subtitle: 'Sharp rhythmic bell bursts with pause',
+      id: 'marimba_alert',
+      name: 'Marimba Alert',
+      subtitle: 'Rhythmic wooden percussion bar pattern',
     ),
     AlarmToneOption(
-      id: 'gentle_sunrise',
-      name: 'Gentle Sunrise',
-      subtitle: 'Warm ascending harmonic wake-up chime',
+      id: 'metallic_chime',
+      name: 'Metallic Chime',
+      subtitle: 'Clear, resonating tubular metallic strikes',
     ),
     AlarmToneOption(
-      id: 'railway_horn',
-      name: 'Railway Horn',
-      subtitle: 'Deep resonant two-tone station horn',
+      id: 'drum_wake',
+      name: 'Drum Wake',
+      subtitle: 'Powerful rhythmic kick, snare & tom beat',
     ),
     AlarmToneOption(
-      id: 'radar_ping',
-      name: 'Sonar Radar Ping',
-      subtitle: 'Crisp double sonar ping with clear echo',
+      id: 'air_horn',
+      name: 'Air Horn',
+      subtitle: 'Bold, attention-grabbing dual-reed horn blasts',
     ),
     AlarmToneOption(
-      id: 'urgent_beeper',
-      name: 'Urgent Digital Beep',
-      subtitle: 'Fast 4-burst high-contrast digital alarm',
+      id: 'heartbeat_alarm',
+      name: 'Heartbeat Alarm',
+      subtitle: 'Deep heartbeat rhythm with crisp alert pings',
+    ),
+    AlarmToneOption(
+      id: 'birdsong_wake',
+      name: 'Birdsong Wake',
+      subtitle: 'Natural morning bird calls with wake chime',
+    ),
+    AlarmToneOption(
+      id: 'industrial_siren',
+      name: 'Industrial Siren',
+      subtitle: 'Distinctive rising and falling warning siren',
     ),
   ];
+
+  static String resolveToneId(String? id) {
+    if (id != null && alarmTones.any((t) => t.id == id)) {
+      return id;
+    }
+    return defaultToneId;
+  }
 }
 
 class AlarmToneOption {

@@ -3,7 +3,7 @@ import '../core/constants/app_constants.dart';
 class AlarmSettings {
   const AlarmSettings({
     this.alarmDistanceMeters = AppConstants.defaultDistanceMeters,
-    this.toneId = 'tritone_siren',
+    this.toneId = AppConstants.defaultToneId,
     this.soundEnabled = true,
     this.vibrationEnabled = true,
     this.voiceAnnouncementEnabled = true,
@@ -78,7 +78,7 @@ class AlarmSettings {
   factory AlarmSettings.fromJson(Map<String, dynamic> json) => AlarmSettings(
         alarmDistanceMeters:
             (json['alarmDistanceMeters'] as num?)?.toInt() ?? AppConstants.defaultDistanceMeters,
-        toneId: (json['toneId'] as String?) ?? 'tritone_siren',
+        toneId: AppConstants.resolveToneId(json['toneId'] as String?),
         soundEnabled: (json['soundEnabled'] as bool?) ?? true,
         vibrationEnabled: (json['vibrationEnabled'] as bool?) ?? true,
         voiceAnnouncementEnabled: (json['voiceAnnouncementEnabled'] as bool?) ?? true,

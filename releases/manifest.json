@@ -1,16 +1,16 @@
 {
   "app_name": "Arrivio",
-  "latest_version": "1.4.0",
-  "build_number": 14,
+  "latest_version": "1.5.0",
+  "build_number": 15,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-12",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "8373aa1188cf2c50673c20bae5ff0993e6426ec3bba60b640d8d5cf1d49f810f",
-  "file_size": "53.0 MB",
+  "sha256": "6a6dfa93edc14979252899bd5325a6180099641feaa8c4583af2b07ab7a105ce",
+  "file_size": "53.9 MB",
   "force_update": false,
   "release_notes": [
-    "Added 8 distinct alarm sounds with live preview picker in Settings",
-    "Added Font Size customization (Small, Normal, Large, Extra Large)",
-    "Added 6 Theme Colour presets (Cyan Blue, Ocean Teal, Royal Indigo, Emerald, Sunset Coral, Rose Pink)"
+    "Added 10 completely distinct original WAV alarm sounds (Classic Mechanical Bell, Digital Futuristic, Orchestral Wake, Marimba Alert, Metallic Chime, Drum Wake, Air Horn, Heartbeat Alarm, Birdsong Wake, Industrial Siren)",
+    "Added dedicated Sound Selection screen with Play, Stop, Select, Volume, Vibration, and Test Selected Alarm controls",
+    "Includes Font Size scaling and 6 Theme Colour presets"
   ]
 }

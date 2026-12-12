@@ -10,6 +10,7 @@ import '../../widgets/travel_alarm_logo.dart';
 import '../destination/alarm_distance_screen.dart';
 import '../updates/app_update_screen.dart';
 import 'about_screen.dart';
+import 'sound_selection_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -45,93 +46,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SnackBar(content: Text("You're using the latest version.")),
       );
     }
-  }
-
-  Future<void> _showTonePicker(AppState state) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final currentToneId = state.settings.toneId;
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Choose Alarm Sound',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Tap a tone to select it, or press play to preview.',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                    const SizedBox(height: 12),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 380),
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: AppConstants.alarmTones.length,
-                        separatorBuilder: (_, __) =>
-                            const Divider(height: 1, color: AppColors.lavenderBorder),
-                        itemBuilder: (_, idx) {
-                          final tone = AppConstants.alarmTones[idx];
-                          final selected = tone.id == currentToneId;
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              selected
-                                  ? Icons.radio_button_checked_rounded
-                                  : Icons.radio_button_off_rounded,
-                              color: selected ? AppColors.primary : AppColors.textSecondary,
-                            ),
-                            title: Text(
-                              tone.name,
-                              style: TextStyle(
-                                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Text(
-                              tone.subtitle,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            trailing: IconButton(
-                              tooltip: 'Preview ${tone.name}',
-                              icon: Icon(Icons.play_circle_fill_rounded, color: AppColors.primary),
-                              onPressed: () {
-                                AlarmService.instance.previewTone(
-                                  tone.id,
-                                  state.settings.alarmVolume,
-                                );
-                              },
-                            ),
-                            onTap: () async {
-                              await state.updateSettings(
-                                state.settings.copyWith(toneId: tone.id),
-                              );
-                              setModalState(() {});
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 
   Future<void> _editUpdateUrl(AppState state) async {
@@ -234,13 +148,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: Text(
                         AppConstants.alarmTones
                             .firstWhere(
-                              (t) => t.id == s.toneId,
+                              (t) => t.id == AppConstants.resolveToneId(s.toneId),
                               orElse: () => AppConstants.alarmTones.first,
                             )
                             .name,
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => _showTonePicker(state),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SoundSelectionScreen()),
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
