@@ -257,7 +257,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                                     point: LatLng(_home!.latitude, _home!.longitude),
                                     width: 36,
                                     height: 36,
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.home_rounded,
                                       color: AppColors.primary,
                                       size: 30,
@@ -268,7 +268,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                                     point: LatLng(_work!.latitude, _work!.longitude),
                                     width: 36,
                                     height: 36,
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.work_rounded,
                                       color: AppColors.primaryDark,
                                       size: 28,
@@ -380,12 +380,12 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
               ),
             IconButton(
               tooltip: 'Pin on Map',
-              icon: const Icon(Icons.map_outlined, color: AppColors.primary),
+              icon: Icon(Icons.map_outlined, color: AppColors.primary),
               onPressed: onMap,
             ),
             IconButton(
               tooltip: 'Search Place',
-              icon: const Icon(Icons.search_rounded, color: AppColors.primaryDark),
+              icon: Icon(Icons.search_rounded, color: AppColors.primaryDark),
               onPressed: onSearch,
             ),
           ],

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import '../core/theme/app_colors.dart';
 import '../models/alarm_settings.dart';
 import '../models/destination.dart';
 import '../models/journey.dart';
@@ -125,6 +126,7 @@ class AppState extends ChangeNotifier {
     if (_initialized) return;
     _profile = await _storage.loadProfile();
     _settings = await _storage.loadSettings();
+    AppColors.applyThemeColor(_settings.themeColorKey);
     _savedDestinations = await _storage.loadSavedDestinations();
     _journeyHistory = await _storage.loadJourneyHistory();
     _lastUpdateCheck = await _storage.loadLastUpdateCheck();
@@ -221,6 +223,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> updateSettings(AlarmSettings updated) async {
     _settings = updated;
+    AppColors.applyThemeColor(updated.themeColorKey);
     await _storage.saveSettings(updated);
     notifyListeners();
   }

@@ -33,7 +33,7 @@ class AlarmTriggerScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(30),
                         border: Border.all(color: AppColors.primary),
                       ),
-                      child: const Text(
+                      child: Text(
                         'DESTINATION WAKE-UP ALARM',
                         style: TextStyle(
                           fontSize: 12,
@@ -55,7 +55,7 @@ class AlarmTriggerScreen extends StatelessWidget {
                         child: Container(
                           width: 92,
                           height: 92,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.primary,
                             shape: BoxShape.circle,
                           ),
@@ -82,7 +82,7 @@ class AlarmTriggerScreen extends StatelessWidget {
                     Text(
                       dest?.name ?? 'Your Stop',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryDark,

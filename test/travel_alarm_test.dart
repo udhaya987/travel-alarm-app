@@ -262,7 +262,14 @@ void main() {
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('Voice Announcement'), findsOneWidget);
 
+      await tester.scrollUntilVisible(find.text('Theme Colour'), 200);
+      expect(find.text('Theme Colour'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Font Size'), 200);
+      expect(find.text('Font Size'), findsOneWidget);
+
       await tester.scrollUntilVisible(find.text('About Arrivio'), 200);
+      await tester.ensureVisible(find.text('About Arrivio'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('About Arrivio'));
       await tester.pumpAndSettle();
       expect(find.byType(AboutScreen), findsOneWidget);

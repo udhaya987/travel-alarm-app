@@ -4,13 +4,16 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme => buildLightTheme('cyan');
+
+  static ThemeData buildLightTheme(String themeColorKey) {
+    final preset = AppColors.presetForKey(themeColorKey);
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
+      seedColor: preset.primary,
       brightness: Brightness.light,
-      primary: AppColors.primary,
+      primary: preset.primary,
       onPrimary: Colors.white,
-      secondary: AppColors.secondary,
+      secondary: preset.secondary,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       error: AppColors.gpsLost,
@@ -45,7 +48,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: preset.primary,
           foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, 54),
           elevation: 0,
@@ -59,7 +62,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primaryDark,
+          foregroundColor: preset.primaryDark,
           minimumSize: const Size(double.infinity, 50),
           side: const BorderSide(color: AppColors.lavenderBorder, width: 1.5),
           shape: const StadiumBorder(),
@@ -69,10 +72,10 @@ class AppTheme {
           ),
         ),
       ),
-      sliderTheme: const SliderThemeData(
-        activeTrackColor: AppColors.primary,
+      sliderTheme: SliderThemeData(
+        activeTrackColor: preset.primary,
         inactiveTrackColor: AppColors.lavenderBorder,
-        thumbColor: AppColors.primary,
+        thumbColor: preset.primary,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -80,19 +83,19 @@ class AppTheme {
           return AppColors.textSecondary;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.primary;
+          if (states.contains(WidgetState.selected)) return preset.primary;
           return AppColors.lavenderBorder;
         }),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.primary;
+          if (states.contains(WidgetState.selected)) return preset.primary;
           return Colors.transparent;
         }),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.primary,
-        linearTrackColor: AppColors.lavenderContainer,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: preset.primary,
+        linearTrackColor: preset.lightContainer,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -108,7 +111,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: preset.primary, width: 1.5),
         ),
       ),
     );

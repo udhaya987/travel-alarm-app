@@ -60,7 +60,7 @@ class UserProfileScreen extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.edit_rounded, color: AppColors.primaryDark),
+                      icon: Icon(Icons.edit_rounded, color: AppColors.primaryDark),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const PersonalInfoScreen()),
                       ),
@@ -73,7 +73,7 @@ class UserProfileScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.person_outline_rounded, color: AppColors.primary),
+                      leading: Icon(Icons.person_outline_rounded, color: AppColors.primary),
                       title: const Text('Personal Information & Places'),
                       subtitle: const Text('Edit name, Home, College/Work'),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -83,7 +83,7 @@ class UserProfileScreen extends StatelessWidget {
                     ),
                     const Divider(height: 1, color: AppColors.lavenderBorder),
                     ListTile(
-                      leading: const Icon(Icons.bookmarks_outlined, color: AppColors.primary),
+                      leading: Icon(Icons.bookmarks_outlined, color: AppColors.primary),
                       title: const Text('Saved Destinations'),
                       subtitle: Text('${state.savedDestinations.length} saved places'),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -93,7 +93,7 @@ class UserProfileScreen extends StatelessWidget {
                     ),
                     const Divider(height: 1, color: AppColors.lavenderBorder),
                     ListTile(
-                      leading: const Icon(Icons.history_rounded, color: AppColors.primary),
+                      leading: Icon(Icons.history_rounded, color: AppColors.primary),
                       title: const Text('Journey History'),
                       subtitle: Text('${state.journeyHistory.length} recorded trips'),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -103,7 +103,7 @@ class UserProfileScreen extends StatelessWidget {
                     ),
                     const Divider(height: 1, color: AppColors.lavenderBorder),
                     ListTile(
-                      leading: const Icon(Icons.settings_outlined, color: AppColors.primary),
+                      leading: Icon(Icons.settings_outlined, color: AppColors.primary),
                       title: const Text('Alarm & Update Settings'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(

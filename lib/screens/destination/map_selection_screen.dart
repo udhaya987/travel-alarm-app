@@ -158,7 +158,7 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
                             point: LatLng(_pendingDest!.latitude, _pendingDest!.longitude),
                             width: 42,
                             height: 42,
-                            child: const Icon(
+                            child: Icon(
                               Icons.location_pin,
                               color: AppColors.primary,
                               size: 42,
@@ -242,7 +242,7 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
                             const SnackBar(content: Text('Saved to favourites!')),
                           );
                         },
-                        icon: const Icon(Icons.favorite_border_rounded, color: AppColors.primary),
+                        icon: Icon(Icons.favorite_border_rounded, color: AppColors.primary),
                       ),
                       const SizedBox(width: 8),
                     ],

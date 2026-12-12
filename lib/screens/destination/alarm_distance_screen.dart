@@ -42,7 +42,7 @@ class _AlarmDistanceScreenState extends State<AlarmDistanceScreen> {
             ),
             child: Column(
               children: [
-                const Text(
+                Text(
                   'WAKE-UP RADIUS',
                   style: TextStyle(
                     fontSize: 11,
@@ -73,7 +73,7 @@ class _AlarmDistanceScreenState extends State<AlarmDistanceScreen> {
           const SizedBox(height: 16),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
+              leading: Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
               title: Text(
                 'Smart Suggestion: ${DistanceFormatter.formatMeters(suggested.toDouble())}',
                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),

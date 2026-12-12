@@ -12,6 +12,8 @@ class AlarmSettings {
     this.autoCheckUpdates = true,
     this.updateNotifications = true,
     this.updateManifestUrl = AppConstants.defaultUpdateManifestUrl,
+    this.fontScale = 1.0,
+    this.themeColorKey = 'cyan',
   });
 
   final int alarmDistanceMeters;
@@ -24,6 +26,8 @@ class AlarmSettings {
   final bool autoCheckUpdates;
   final bool updateNotifications;
   final String updateManifestUrl;
+  final double fontScale;
+  final String themeColorKey;
 
   AlarmSettings copyWith({
     int? alarmDistanceMeters,
@@ -36,6 +40,8 @@ class AlarmSettings {
     bool? autoCheckUpdates,
     bool? updateNotifications,
     String? updateManifestUrl,
+    double? fontScale,
+    String? themeColorKey,
   }) {
     return AlarmSettings(
       alarmDistanceMeters: alarmDistanceMeters ?? this.alarmDistanceMeters,
@@ -49,6 +55,8 @@ class AlarmSettings {
       autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
       updateNotifications: updateNotifications ?? this.updateNotifications,
       updateManifestUrl: updateManifestUrl ?? this.updateManifestUrl,
+      fontScale: fontScale ?? this.fontScale,
+      themeColorKey: themeColorKey ?? this.themeColorKey,
     );
   }
 
@@ -63,6 +71,8 @@ class AlarmSettings {
         'autoCheckUpdates': autoCheckUpdates,
         'updateNotifications': updateNotifications,
         'updateManifestUrl': updateManifestUrl,
+        'fontScale': fontScale,
+        'themeColorKey': themeColorKey,
       };
 
   factory AlarmSettings.fromJson(Map<String, dynamic> json) => AlarmSettings(
@@ -78,5 +88,7 @@ class AlarmSettings {
         updateNotifications: (json['updateNotifications'] as bool?) ?? true,
         updateManifestUrl:
             (json['updateManifestUrl'] as String?) ?? AppConstants.defaultUpdateManifestUrl,
+        fontScale: ((json['fontScale'] as num?)?.toDouble() ?? 1.0).clamp(0.85, 1.35),
+        themeColorKey: (json['themeColorKey'] as String?) ?? 'cyan',
       );
 }

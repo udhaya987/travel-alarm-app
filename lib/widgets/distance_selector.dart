@@ -58,11 +58,11 @@ class DistanceSelector extends StatelessWidget {
               ),
               Text(
                 DistanceFormatter.formatMeters(selectedMeters.toDouble()),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primaryDark,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],

@@ -28,7 +28,7 @@ class JourneyProgressGauge extends StatelessWidget {
               value: progress.clamp(0.0, 1.0),
               strokeWidth: 12,
               backgroundColor: AppColors.lavenderContainer,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               strokeCap: StrokeCap.round,
             ),
           ),
@@ -63,11 +63,11 @@ class JourneyProgressGauge extends StatelessWidget {
                 ),
                 child: Text(
                   etaLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryDark,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),

@@ -93,7 +93,7 @@ class JourneyConfirmationScreen extends StatelessWidget {
                   children: [
                     Text(
                       route?.sourceLabel ?? 'Route Summary',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryDark,

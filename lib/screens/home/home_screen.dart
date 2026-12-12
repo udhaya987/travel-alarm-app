@@ -77,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 36),
+        icon: Icon(Icons.location_on_rounded, color: AppColors.primary, size: 36),
         title: const Text('Turn On Location'),
         content: const Text(
           'Arrivio needs your device GPS turned on to track your distance and wake you up before your destination.',
@@ -197,7 +197,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           backgroundColor: AppColors.lavenderContainer,
                           child: Text(
                             state.profile.initials,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               color: AppColors.primaryDark,
                             ),
@@ -335,7 +335,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.search_rounded, color: AppColors.primary),
+                                Icon(Icons.search_rounded, color: AppColors.primary),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
@@ -608,10 +608,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       child: Row(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 18,
             backgroundColor: AppColors.primary,
-            child: Icon(Icons.system_update_rounded, color: Colors.white, size: 18),
+            child: const Icon(Icons.system_update_rounded, color: Colors.white, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(

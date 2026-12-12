@@ -44,15 +44,15 @@ class SavedDestinationsScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(28),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Icon(Icons.bookmarks_outlined, size: 52, color: AppColors.secondary),
-                        SizedBox(height: 12),
-                        Text(
+                        const SizedBox(height: 12),
+                        const Text(
                           'No saved destinations yet',
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                         ),
-                        SizedBox(height: 6),
-                        Text(
+                        const SizedBox(height: 6),
+                        const Text(
                           'Tap "Add Place" to save your regular bus stops or stations.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 13, color: AppColors.textSecondary),

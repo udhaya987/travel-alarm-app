@@ -60,10 +60,10 @@ class _SplashScreenState extends State<SplashScreen>
           opacity: _fade,
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: const [
-              TravelAlarmLogo(size: 104),
-              SizedBox(height: 20),
-              Text(
+            children: [
+              const TravelAlarmLogo(size: 104),
+              const SizedBox(height: 20),
+              const Text(
                 AppConstants.appName,
                 style: TextStyle(
                   fontSize: 28,
@@ -72,8 +72,8 @@ class _SplashScreenState extends State<SplashScreen>
                   letterSpacing: -0.5,
                 ),
               ),
-              SizedBox(height: 6),
-              Text(
+              const SizedBox(height: 6),
+              const Text(
                 AppConstants.tagline,
                 style: TextStyle(
                   fontSize: 14,
@@ -81,7 +81,7 @@ class _SplashScreenState extends State<SplashScreen>
                   color: AppColors.textSecondary,
                 ),
               ),
-              SizedBox(height: 32),
+              const SizedBox(height: 32),
               SizedBox(
                 width: 24,
                 height: 24,

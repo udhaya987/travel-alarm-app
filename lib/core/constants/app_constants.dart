@@ -46,6 +46,26 @@ class AppConstants {
       name: 'Rapid Transit Bell',
       subtitle: 'Sharp rhythmic bell bursts with pause',
     ),
+    AlarmToneOption(
+      id: 'gentle_sunrise',
+      name: 'Gentle Sunrise',
+      subtitle: 'Warm ascending harmonic wake-up chime',
+    ),
+    AlarmToneOption(
+      id: 'railway_horn',
+      name: 'Railway Horn',
+      subtitle: 'Deep resonant two-tone station horn',
+    ),
+    AlarmToneOption(
+      id: 'radar_ping',
+      name: 'Sonar Radar Ping',
+      subtitle: 'Crisp double sonar ping with clear echo',
+    ),
+    AlarmToneOption(
+      id: 'urgent_beeper',
+      name: 'Urgent Digital Beep',
+      subtitle: 'Fast 4-burst high-contrast digital alarm',
+    ),
   ];
 }
 

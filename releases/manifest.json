@@ -1,16 +1,16 @@
 {
   "app_name": "Arrivio",
-  "latest_version": "1.3.5",
-  "build_number": 13,
+  "latest_version": "1.4.0",
+  "build_number": 14,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-12",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "322fc2e5522b81104371713153094484d272b29ac3fb7cbaeff61f7998b1340c",
-  "file_size": "52.7 MB",
+  "sha256": "8373aa1188cf2c50673c20bae5ff0993e6426ec3bba60b640d8d5cf1d49f810f",
+  "file_size": "53.0 MB",
   "force_update": false,
   "release_notes": [
-    "Renamed application to Arrivio across launcher, notifications, UI screens, and web release page",
-    "Includes India-wide free OpenStreetMap place search (Photon + Nominatim) and reverse geocoding",
-    "Includes cyan-blue & white light theme and official IN TIME logo"
+    "Added 8 distinct alarm sounds with live preview picker in Settings",
+    "Added Font Size customization (Small, Normal, Large, Extra Large)",
+    "Added 6 Theme Colour presets (Cyan Blue, Ocean Teal, Royal Indigo, Emerald, Sunset Coral, Rose Pink)"
   ]
 }

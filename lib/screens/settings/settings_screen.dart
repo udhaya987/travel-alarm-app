@@ -47,6 +47,93 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _showTonePicker(AppState state) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final currentToneId = state.settings.toneId;
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Choose Alarm Sound',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Tap a tone to select it, or press play to preview.',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 380),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: AppConstants.alarmTones.length,
+                        separatorBuilder: (_, __) =>
+                            const Divider(height: 1, color: AppColors.lavenderBorder),
+                        itemBuilder: (_, idx) {
+                          final tone = AppConstants.alarmTones[idx];
+                          final selected = tone.id == currentToneId;
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              selected
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_off_rounded,
+                              color: selected ? AppColors.primary : AppColors.textSecondary,
+                            ),
+                            title: Text(
+                              tone.name,
+                              style: TextStyle(
+                                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              tone.subtitle,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            trailing: IconButton(
+                              tooltip: 'Preview ${tone.name}',
+                              icon: Icon(Icons.play_circle_fill_rounded, color: AppColors.primary),
+                              onPressed: () {
+                                AlarmService.instance.previewTone(
+                                  tone.id,
+                                  state.settings.alarmVolume,
+                                );
+                              },
+                            ),
+                            onTap: () async {
+                              await state.updateSettings(
+                                state.settings.copyWith(toneId: tone.id),
+                              );
+                              setModalState(() {});
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _editUpdateUrl(AppState state) async {
     final controller = TextEditingController(text: state.settings.updateManifestUrl);
     final updated = await showDialog<String>(
@@ -135,7 +222,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           IconButton(
                             tooltip: 'Preview Alarm Tone',
-                            icon: const Icon(Icons.volume_up_rounded, color: AppColors.primary),
+                            icon: Icon(Icons.volume_up_rounded, color: AppColors.primary),
                             onPressed: () => AlarmService.instance.previewTone(s.toneId, s.alarmVolume),
                           ),
                         ],
@@ -152,20 +239,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             )
                             .name,
                       ),
-                      trailing: DropdownButton<String>(
-                        value: AppConstants.alarmTones.any((t) => t.id == s.toneId)
-                            ? s.toneId
-                            : AppConstants.alarmTones.first.id,
-                        underline: const SizedBox.shrink(),
-                        items: AppConstants.alarmTones
-                            .map((t) => DropdownMenuItem(value: t.id, child: Text(t.name)))
-                            .toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            state.updateSettings(s.copyWith(toneId: val));
-                          }
-                        },
-                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _showTonePicker(state),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -210,6 +285,97 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              _sectionTitle('Appearance'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Theme Colour',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 10,
+                        children: AppColors.themePresets.map((preset) {
+                          final selected = s.themeColorKey == preset.key;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(24),
+                            onTap: () => state.updateSettings(
+                              s.copyWith(themeColorKey: preset.key),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: preset.primary,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: selected ? AppColors.textPrimary : Colors.transparent,
+                                      width: 2.5,
+                                    ),
+                                  ),
+                                  child: selected
+                                      ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
+                                      : null,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  preset.label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                    color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const Divider(height: 24, color: AppColors.lavenderBorder),
+                      const Text(
+                        'Font Size',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: const [
+                          (0.85, 'Small'),
+                          (1.0, 'Normal'),
+                          (1.15, 'Large'),
+                          (1.3, 'Extra Large'),
+                        ].map((item) {
+                          final scale = item.$1;
+                          final label = item.$2;
+                          final selected = (s.fontScale - scale).abs() < 0.05;
+                          return ChoiceChip(
+                            label: Text(label),
+                            selected: selected,
+                            selectedColor: AppColors.primary,
+                            labelStyle: TextStyle(
+                              color: selected ? Colors.white : AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            onSelected: (_) => state.updateSettings(
+                              s.copyWith(fontScale: scale),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -270,7 +436,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.security_rounded, color: AppColors.primary),
+                      leading: Icon(Icons.security_rounded, color: AppColors.primary),
                       title: const Text('Android App Permissions'),
                       subtitle: const Text('Location, background access, notifications & battery'),
                       trailing: const Icon(Icons.open_in_new_rounded, size: 18),
@@ -278,7 +444,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const Divider(height: 1, color: AppColors.lavenderBorder),
                     ListTile(
-                      leading: const Icon(Icons.info_outline_rounded, color: AppColors.primary),
+                      leading: Icon(Icons.info_outline_rounded, color: AppColors.primary),
                       title: const Text('About Arrivio'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(

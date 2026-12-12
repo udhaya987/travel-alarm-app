@@ -57,7 +57,7 @@ class JourneyHistoryScreen extends StatelessWidget {
                           '$dateStr • ${DistanceFormatter.formatMeters(item.totalDistanceMeters)} • ${DistanceFormatter.formatDurationMinutes(mins)}',
                           style: const TextStyle(fontSize: 12),
                         ),
-                        trailing: const Icon(Icons.replay_rounded, color: AppColors.primary),
+                        trailing: Icon(Icons.replay_rounded, color: AppColors.primary),
                         onTap: () {
                           state.selectDestination(item.destination);
                           Navigator.of(context).pop();

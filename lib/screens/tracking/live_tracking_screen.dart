@@ -236,7 +236,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                               point: LatLng(dest.latitude, dest.longitude),
                               width: 38,
                               height: 38,
-                              child: const Icon(
+                              child: Icon(
                                 Icons.location_pin,
                                 color: AppColors.primary,
                                 size: 38,
