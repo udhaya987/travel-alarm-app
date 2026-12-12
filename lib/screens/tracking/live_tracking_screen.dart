@@ -39,8 +39,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         final dest = state.selectedDestination;
         final pos = state.currentPosition;
         final route = state.routeEstimate;
-        final remMeters = state.remainingDistanceMeters;
-        final distLabel = remMeters != null ? DistanceFormatter.formatMeters(remMeters) : '--';
+        final directMeters = state.remainingDistanceMeters;
+        final roadMeters = state.liveRoadDistanceMeters;
+        final primaryMeters = (route?.isExactRoute == true && roadMeters != null)
+            ? roadMeters
+            : directMeters;
+        final distLabel = primaryMeters != null
+            ? DistanceFormatter.formatMeters(primaryMeters)
+            : '--';
         final etaLabel = route?.durationSeconds != null
             ? 'ETA ${DistanceFormatter.formatDurationMinutes((route!.durationSeconds! / 60).ceil())}'
             : (route?.sourceLabel ?? 'Estimating...');
@@ -122,7 +128,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        route?.sourceLabel ?? 'Acquiring route...',
+                        route?.isExactRoute == true && directMeters != null
+                            ? '${route!.sourceLabel} • Straight-line: ${DistanceFormatter.formatMeters(directMeters)}'
+                            : (route?.sourceLabel ?? 'Acquiring route...'),
+                        textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                       ),
                     ],

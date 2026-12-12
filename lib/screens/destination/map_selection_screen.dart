@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../models/destination.dart';
 import '../../services/distance_service.dart';
+import '../../services/route_service.dart';
 import '../../state/app_state.dart';
 import '../../widgets/custom_buttons.dart';
 
@@ -18,25 +19,49 @@ class MapSelectionScreen extends StatefulWidget {
 
 class _MapSelectionScreenState extends State<MapSelectionScreen> {
   final MapController _mapController = MapController();
+  final RouteService _routeService = RouteService();
   Destination? _pendingDest;
+  RouteEstimate? _previewRoute;
 
   @override
   void initState() {
     super.initState();
     _pendingDest = context.read<AppState>().selectedDestination;
+    _previewRoute = context.read<AppState>().routeEstimate;
+    if (_pendingDest != null && _previewRoute == null) {
+      _fetchPreviewRoute(_pendingDest!);
+    }
+  }
+
+  Future<void> _fetchPreviewRoute(Destination dest) async {
+    final pos = context.read<AppState>().currentPosition;
+    if (pos == null) return;
+    final est = await _routeService.estimateRoute(
+      originLat: pos.latitude,
+      originLon: pos.longitude,
+      destLat: dest.latitude,
+      destLon: dest.longitude,
+      recentSpeedMps: pos.speed,
+    );
+    if (mounted && _pendingDest?.id == dest.id) {
+      setState(() => _previewRoute = est);
+    }
   }
 
   void _onTapMap(LatLng latLng) {
+    final dest = Destination(
+      id: 'pin_${latLng.latitude.toStringAsFixed(5)}_${latLng.longitude.toStringAsFixed(5)}',
+      name: 'Pinned Stop (${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)})',
+      subtitle: 'Selected on OpenStreetMap',
+      latitude: latLng.latitude,
+      longitude: latLng.longitude,
+      category: DestinationCategory.custom,
+    );
     setState(() {
-      _pendingDest = Destination(
-        id: 'pin_${latLng.latitude.toStringAsFixed(5)}_${latLng.longitude.toStringAsFixed(5)}',
-        name: 'Pinned Stop (${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)})',
-        subtitle: 'Selected on OpenStreetMap',
-        latitude: latLng.latitude,
-        longitude: latLng.longitude,
-        category: DestinationCategory.custom,
-      );
+      _pendingDest = dest;
+      _previewRoute = null;
     });
+    _fetchPreviewRoute(dest);
   }
 
   @override
@@ -78,6 +103,16 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
                       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.travelalarm.travel_alarm_app',
                     ),
+                    if (_previewRoute != null && _previewRoute!.polylinePoints.isNotEmpty)
+                      PolylineLayer(
+                        polylines: [
+                          Polyline(
+                            points: _previewRoute!.polylinePoints,
+                            color: AppColors.primary,
+                            strokeWidth: 4,
+                          ),
+                        ],
+                      ),
                     if (_pendingDest != null)
                       CircleLayer(
                         circles: [
@@ -173,9 +208,13 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  previewDistance != null
-                      ? 'Distance: ${DistanceFormatter.formatMeters(previewDistance)} • Wake radius: ${DistanceFormatter.formatMeters(radiusMeters)}'
-                      : 'Wake radius: ${DistanceFormatter.formatMeters(radiusMeters)}',
+                  _previewRoute != null
+                      ? 'Road: ${DistanceFormatter.formatMeters(_previewRoute!.distanceMeters)}'
+                        '${previewDistance != null ? ' (Direct: ${DistanceFormatter.formatMeters(previewDistance)})' : ''}'
+                        ' • Wake: ${DistanceFormatter.formatMeters(radiusMeters)}'
+                      : (previewDistance != null
+                          ? 'Direct Distance: ${DistanceFormatter.formatMeters(previewDistance)} • Wake: ${DistanceFormatter.formatMeters(radiusMeters)}'
+                          : 'Wake radius: ${DistanceFormatter.formatMeters(radiusMeters)}'),
                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 14),
@@ -203,7 +242,7 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
                             ? null
                             : () {
                                 state.selectDestination(_pendingDest!);
-                                Navigator.of(context).pop();
+                                Navigator.of(context).pop(true);
                               },
                       ),
                     ),

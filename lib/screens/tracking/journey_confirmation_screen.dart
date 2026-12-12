@@ -19,7 +19,8 @@ class JourneyConfirmationScreen extends StatelessWidget {
         final pos = state.currentPosition;
         final route = state.routeEstimate;
 
-        final distanceMeters = route?.distanceMeters ?? state.remainingDistanceMeters;
+        final roadMeters = state.liveRoadDistanceMeters ?? state.remainingDistanceMeters;
+        final directMeters = state.remainingDistanceMeters;
         final etaDuration = route?.durationSeconds != null
             ? DistanceFormatter.formatDurationMinutes((route!.durationSeconds! / 60).ceil())
             : 'Calculating...';
@@ -102,9 +103,9 @@ class JourneyConfirmationScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _metricBox(
-                            'Distance',
-                            distanceMeters != null
-                                ? DistanceFormatter.formatMeters(distanceMeters)
+                            route?.isExactRoute == true ? 'Road Dist' : 'Direct Dist',
+                            roadMeters != null
+                                ? DistanceFormatter.formatMeters(roadMeters)
                                 : '--',
                           ),
                         ),
@@ -112,6 +113,13 @@ class JourneyConfirmationScreen extends StatelessWidget {
                         Expanded(child: _metricBox('Arrival', etaClock)),
                       ],
                     ),
+                    if (route?.isExactRoute == true && directMeters != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Straight-line (geofence) distance: ${DistanceFormatter.formatMeters(directMeters)}',
+                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      ),
+                    ],
                   ],
                 ),
               ),

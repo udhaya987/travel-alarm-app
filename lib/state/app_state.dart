@@ -73,6 +73,8 @@ class AppState extends ChangeNotifier {
 
   int _consecutiveInsideCount = 0;
   DateTime? _lastRouteRefresh;
+  Position? _lastRouteOrigin;
+  double? _straightLineAtLastRoute;
   Timer? _snoozeTimer;
 
   InstalledAppInfo? _installedAppInfo;
@@ -88,6 +90,19 @@ class AppState extends ChangeNotifier {
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   StreamSubscription<Map<String, dynamic>?>? _bgLocationSub;
   StreamSubscription<Map<String, dynamic>?>? _bgAlarmSub;
+
+  double? get liveRoadDistanceMeters {
+    final route = _routeEstimate;
+    final straightNow = _remainingDistanceMeters;
+    if (route == null || !route.isExactRoute) return straightNow;
+    final straightAtFetch = _straightLineAtLastRoute;
+    if (straightNow != null && straightAtFetch != null) {
+      final delta = straightAtFetch - straightNow;
+      // Smoothly count down road distance between 15s OSRM refreshes
+      return (route.distanceMeters - delta).clamp(0.0, route.distanceMeters * 1.5);
+    }
+    return route.distanceMeters;
+  }
 
   double get journeyProgress {
     final init = _initialDistanceMeters;
@@ -232,6 +247,12 @@ class AppState extends ChangeNotifier {
     final pos = _currentPosition;
     final dest = _selectedDestination;
     if (pos == null || dest == null) return;
+    final straightNow = DistanceService.haversineMeters(
+      pos.latitude,
+      pos.longitude,
+      dest.latitude,
+      dest.longitude,
+    );
     _routeEstimate = await _routeService.estimateRoute(
       originLat: pos.latitude,
       originLon: pos.longitude,
@@ -240,6 +261,8 @@ class AppState extends ChangeNotifier {
       recentSpeedMps: pos.speed,
     );
     _lastRouteRefresh = DateTime.now();
+    _lastRouteOrigin = pos;
+    _straightLineAtLastRoute = straightNow;
     notifyListeners();
   }
 
@@ -305,8 +328,17 @@ class AppState extends ChangeNotifier {
       _remainingDistanceMeters = eval.distanceMeters;
       _initialDistanceMeters ??= eval.distanceMeters;
 
+      final movedSinceRoute = _lastRouteOrigin == null
+          ? 999.0
+          : DistanceService.haversineMeters(
+              _lastRouteOrigin!.latitude,
+              _lastRouteOrigin!.longitude,
+              pos.latitude,
+              pos.longitude,
+            );
       final shouldRefreshEta = _lastRouteRefresh == null ||
-          DateTime.now().difference(_lastRouteRefresh!).inSeconds >= 30;
+          DateTime.now().difference(_lastRouteRefresh!).inSeconds >= 15 ||
+          movedSinceRoute >= 150.0;
       if (shouldRefreshEta) {
         unawaited(refreshRouteEstimate());
       }

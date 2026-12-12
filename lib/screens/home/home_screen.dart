@@ -20,8 +20,110 @@ import '../settings/settings_screen.dart';
 import '../tracking/journey_confirmation_screen.dart';
 import '../tracking/live_tracking_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  bool _promptedLocationOnEntry = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkLocationOnEntry());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<AppState>().refreshLocationPermissionAndFix();
+    }
+  }
+
+  Future<void> _checkLocationOnEntry() async {
+    if (_promptedLocationOnEntry || !mounted) return;
+    _promptedLocationOnEntry = true;
+
+    final state = context.read<AppState>();
+    await state.refreshLocationPermissionAndFix();
+    if (!mounted) return;
+
+    final perm = state.permissionState;
+    if (perm == LocationPermissionState.serviceDisabled) {
+      await _showTurnOnLocationDialog();
+    } else if (perm == LocationPermissionState.denied) {
+      await state.requestLocationPermission();
+      if (mounted && state.permissionState == LocationPermissionState.serviceDisabled) {
+        await _showTurnOnLocationDialog();
+      }
+    } else if (perm == LocationPermissionState.deniedForever) {
+      await _showPermissionSettingsDialog();
+    }
+  }
+
+  Future<void> _showTurnOnLocationDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 36),
+        title: const Text('Turn On Location'),
+        content: const Text(
+          'Travel Alarm needs your device GPS turned on to track your distance and wake you up before your destination.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Not Now'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await LocationService().openLocationSettings();
+            },
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            child: const Text('Turn On'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showPermissionSettingsDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.location_off_rounded, color: AppColors.gpsFair, size: 36),
+        title: const Text('Location Permission Needed'),
+        content: const Text(
+          'Location permission is currently disabled. Please allow Location access in App Settings so Travel Alarm can wake you before your stop.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Later'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await LocationService().openAppSettings();
+            },
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            child: const Text('Open Settings'),
+          ),
+        ],
+      ),
+    );
+  }
 
   String _greeting(String name) {
     final hour = DateTime.now().hour;
@@ -109,7 +211,17 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: InkWell(
-                          onTap: state.requestLocationPermission,
+                          onTap: () async {
+                            await state.requestLocationPermission();
+                            if (!context.mounted) return;
+                            if (state.permissionState ==
+                                LocationPermissionState.serviceDisabled) {
+                              await _showTurnOnLocationDialog();
+                            } else if (state.permissionState ==
+                                LocationPermissionState.deniedForever) {
+                              await _showPermissionSettingsDialog();
+                            }
+                          },
                           borderRadius: BorderRadius.circular(30),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

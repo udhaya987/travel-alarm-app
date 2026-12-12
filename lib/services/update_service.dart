@@ -62,13 +62,15 @@ class UpdateService {
     }
 
     try {
-      final response = await _client.get(uri).timeout(const Duration(seconds: 10));
+      final response = await _client
+          .get(uri, headers: {'User-Agent': 'TravelAlarmApp/${installed.version}'})
+          .timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) {
         return UpdateCheckResult(
           installed: installed,
           updateAvailable: false,
           isMandatory: false,
-          errorMessage: 'Update server returned HTTP ${response.statusCode}.',
+          errorMessage: 'Update server (${uri.host}) returned HTTP ${response.statusCode}.',
         );
       }
       final manifest = UpdateManifest.fromJson(
@@ -94,7 +96,7 @@ class UpdateService {
         installed: installed,
         updateAvailable: false,
         isMandatory: false,
-        errorMessage: 'Unable to reach update server. Check your internet connection.',
+        errorMessage: 'Unable to reach ${uri.host}: $e',
       );
     }
   }

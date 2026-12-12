@@ -10,22 +10,30 @@ enum LocationPermissionState {
 
 class LocationService {
   Future<LocationPermissionState> checkPermissionState() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return LocationPermissionState.serviceDisabled;
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return LocationPermissionState.serviceDisabled;
 
-    final perm = await Geolocator.checkPermission();
-    return _mapPermission(perm);
+      final perm = await Geolocator.checkPermission();
+      return _mapPermission(perm);
+    } catch (_) {
+      return LocationPermissionState.denied;
+    }
   }
 
   Future<LocationPermissionState> requestForegroundPermission() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return LocationPermissionState.serviceDisabled;
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return LocationPermissionState.serviceDisabled;
 
-    var perm = await Geolocator.checkPermission();
-    if (perm == LocationPermission.denied) {
-      perm = await Geolocator.requestPermission();
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      return _mapPermission(perm);
+    } catch (_) {
+      return LocationPermissionState.denied;
     }
-    return _mapPermission(perm);
   }
 
   Future<Position?> getCurrentPosition() async {
@@ -58,6 +66,10 @@ class LocationService {
       ),
     );
   }
+
+  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
+
+  Future<bool> openAppSettings() => Geolocator.openAppSettings();
 
   LocationPermissionState _mapPermission(LocationPermission perm) {
     switch (perm) {

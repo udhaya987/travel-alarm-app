@@ -179,9 +179,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             volume: s.alarmVolume,
                           );
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Playing 5s wake-up alarm test...'),
-                              duration: Duration(seconds: 3),
+                            SnackBar(
+                              content: const Text('Playing 5s wake-up alarm test...'),
+                              duration: const Duration(seconds: 5),
+                              action: SnackBarAction(
+                                label: 'STOP',
+                                onPressed: () => AlarmService.instance.stopAlarm(),
+                              ),
                             ),
                           );
                         },

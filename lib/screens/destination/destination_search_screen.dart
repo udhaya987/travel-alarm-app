@@ -115,9 +115,12 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
             if (!widget.returnSelectionOnly)
               OutlinedButton.icon(
                 onPressed: () async {
-                  await Navigator.of(context).push(
+                  final confirmed = await Navigator.of(context).push<bool>(
                     MaterialPageRoute(builder: (_) => const MapSelectionScreen()),
                   );
+                  if (confirmed == true && mounted) {
+                    Navigator.of(context).pop();
+                  }
                 },
                 icon: const Icon(Icons.map_rounded),
                 label: const Text('Select on OpenStreetMap'),

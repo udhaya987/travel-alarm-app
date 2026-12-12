@@ -6,6 +6,13 @@ import 'package:travel_alarm_app/models/alarm_settings.dart';
 import 'package:travel_alarm_app/models/destination.dart';
 import 'package:travel_alarm_app/models/journey.dart';
 import 'package:travel_alarm_app/screens/alarm/alarm_trigger_screen.dart';
+import 'package:travel_alarm_app/screens/destination/alarm_distance_screen.dart';
+import 'package:travel_alarm_app/screens/destination/saved_destinations_screen.dart';
+import 'package:travel_alarm_app/screens/home/home_screen.dart';
+import 'package:travel_alarm_app/screens/profile/user_profile_screen.dart';
+import 'package:travel_alarm_app/screens/settings/about_screen.dart';
+import 'package:travel_alarm_app/screens/settings/settings_screen.dart';
+import 'package:travel_alarm_app/screens/tracking/journey_confirmation_screen.dart';
 import 'package:travel_alarm_app/services/distance_service.dart';
 import 'package:travel_alarm_app/services/route_service.dart';
 import 'package:travel_alarm_app/services/update_service.dart';
@@ -230,6 +237,76 @@ void main() {
       expect(find.text('Central Station'), findsOneWidget);
       expect(find.text("Stop Alarm • I'm Awake"), findsOneWidget);
       expect(find.text('Snooze (2 min)'), findsOneWidget);
+    });
+
+    testWidgets('HomeScreen buttons navigate to Settings, Profile, Saved, Customize, and Confirmation',
+        (tester) async {
+      final state = AppState();
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      );
+
+      // Start without destination shows SnackBar
+      await tester.tap(find.text('Start Travel Alarm'));
+      await tester.pump();
+      expect(find.text('Please select a destination first.'), findsOneWidget);
+
+      // Navigate to Settings and About
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Voice Announcement'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text('About Travel Alarm'), 200);
+      await tester.tap(find.text('About Travel Alarm'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AboutScreen), findsOneWidget);
+
+      // Pop back to HomeScreen
+      Navigator.of(tester.element(find.byType(AboutScreen))).pop();
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(SettingsScreen))).pop();
+      await tester.pumpAndSettle();
+
+      // Navigate to UserProfileScreen
+      await tester.tap(find.byType(CircleAvatar).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(UserProfileScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(UserProfileScreen))).pop();
+      await tester.pumpAndSettle();
+
+      // Navigate to SavedDestinationsScreen
+      await tester.tap(find.text('Saved'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SavedDestinationsScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(SavedDestinationsScreen))).pop();
+      await tester.pumpAndSettle();
+
+      // Navigate to AlarmDistanceScreen via Customize
+      await tester.tap(find.text('Customize'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlarmDistanceScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(AlarmDistanceScreen))).pop();
+      await tester.pumpAndSettle();
+
+      // Select destination and navigate to JourneyConfirmationScreen
+      state.selectDestination(
+        const Destination(
+          id: 'dest_1',
+          name: 'Central Station',
+          subtitle: 'Main Concourse',
+          latitude: 13.0827,
+          longitude: 80.2755,
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Start Travel Alarm'));
+      await tester.pumpAndSettle();
+      expect(find.byType(JourneyConfirmationScreen), findsOneWidget);
     });
   });
 }
