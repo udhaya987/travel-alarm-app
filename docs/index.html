@@ -2,31 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
-  <title>Travel Alarm - Real GPS Transit Vigilance</title>
-  <link rel="manifest" href="manifest.json"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>Travel Alarm — IN TIME (Android APK v1.3.2)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      darkMode: "class",
       theme: {
         extend: {
           colors: {
             brand: {
-              primary: "#802BB1",
-              bg: "#2D283E",
-              secondary: "#564F6F",
-              card: "#4C495D",
-              text: "#D1D7E0",
+              primary: "#29B6D8",
+              secondary: "#55C5E3",
+              lightBlue: "#EAF8FC",
+              paleBlue: "#F3FAFC",
+              bg: "#FAFCFD",
+              card: "#FFFFFF",
+              text: "#20232B",
+              muted: "#858B96",
+              border: "#E6EEF2",
               emerald: "#10B981",
-              warning: "#F59E0B",
-              danger: "#EF4444",
             }
           },
           fontFamily: { sans: ['Inter', 'sans-serif'] }
@@ -36,902 +34,109 @@
   </script>
   <style>
     body {
-      background-color: #2D283E;
-      color: #D1D7E0;
+      background-color: #FAFCFD;
+      color: #20232B;
       font-family: 'Inter', sans-serif;
       margin: 0;
       padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
     }
-    .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
-    ::-webkit-scrollbar { display: none; }
-    .leaflet-container { background: #1C1828; font-family: 'Inter', sans-serif; }
-    .dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%); }
+    .btn-gradient {
+      background: linear-gradient(135deg, #29B6D8 0%, #55C5E3 100%);
+    }
   </style>
 </head>
-<body class="bg-brand-bg text-brand-text min-h-screen flex flex-col justify-start items-center">
-  <div class="w-full max-w-md min-h-screen bg-brand-bg flex flex-col relative shadow-2xl">
-
-    <!-- TOP HEADER -->
-    <header class="w-full bg-[#231F31]/95 backdrop-blur-md border-b border-brand-secondary/40 px-4 py-3 flex items-center justify-between sticky top-0 z-50">
-      <div class="flex items-center gap-2.5">
-        <button id="header-back-btn" class="hidden w-8 h-8 rounded-full bg-brand-secondary/40 flex items-center justify-center text-brand-text hover:bg-brand-secondary active:scale-95 transition-all">
-          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
-        </button>
-        <div class="w-8 h-8 rounded-lg bg-brand-primary flex items-center justify-center shadow-md">
-          <span class="material-symbols-outlined text-white text-[18px]">alarm_on</span>
+<body class="bg-brand-bg text-brand-text min-h-screen flex flex-col items-center">
+  <div class="w-full max-w-lg min-h-screen px-5 py-8 flex flex-col justify-between">
+    <main class="space-y-5">
+      <!-- Header / Brand -->
+      <div class="bg-brand-card border border-brand-border rounded-3xl p-6 shadow-sm text-center">
+        <div class="w-24 h-24 mx-auto rounded-2xl bg-white border border-brand-border p-2 flex items-center justify-center shadow-sm">
+          <img src="assets/app_logo.jpg" alt="IN TIME Travel Alarm Logo" class="w-full h-full object-contain"/>
         </div>
-        <div>
-          <h1 class="text-[14px] font-bold tracking-wider text-brand-text uppercase leading-none">Travel Alarm</h1>
-          <span id="header-subtitle" class="text-[11px] text-brand-emerald font-medium leading-none">Live GPS Ready</span>
+        <div class="inline-flex items-center gap-1.5 mt-4 px-3 py-1 rounded-full bg-brand-lightBlue text-brand-primary text-xs font-bold">
+          <span class="w-2 h-2 rounded-full bg-brand-primary"></span>
+          Release v1.3.2 • Build 10
         </div>
-      </div>
-      <div class="px-2.5 py-1 rounded-full bg-brand-card border border-brand-secondary/50 flex items-center gap-1.5 shadow-sm">
-        <span id="gps-header-dot" class="w-2 h-2 rounded-full bg-brand-warning animate-pulse"></span>
-        <span id="gps-header-chip" class="text-[10px] font-mono text-brand-text font-semibold">GPS Locating...</span>
-      </div>
-    </header>
+        <h1 class="text-2xl font-extrabold text-brand-text mt-3 tracking-tight">Travel Alarm</h1>
+        <p class="text-sm text-brand-muted mt-1">Never Miss Your Destination. Real GPS &amp; road-route wake-up alarm for Android.</p>
 
-    <main class="flex-1 w-full px-4 py-4 flex flex-col relative pb-safe">
-
-      <!-- ============================================== -->
-      <!-- SCREEN 1: HOME SCREEN                          -->
-      <!-- ============================================== -->
-      <section id="screen-home" class="flex flex-col space-y-4">
-        <div class="flex flex-col items-center text-center mt-1 mb-1">
-          <div class="relative mb-2 flex items-center justify-center">
-            <div class="w-14 h-14 rounded-2xl bg-brand-card border border-brand-secondary/60 flex items-center justify-center shadow-lg">
-              <span class="material-symbols-outlined text-[32px] text-brand-primary" style="font-variation-settings: 'FILL' 1;">notifications_active</span>
-            </div>
-          </div>
-          <h2 class="text-xl font-bold text-brand-text tracking-tight">Travel Alarm</h2>
-          <p class="text-xs text-brand-text/80 mt-0.5">Real GPS geofencing. Sleep safely before your stop.</p>
-          <button id="btn-request-gps" class="mt-2.5 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-card border border-brand-secondary/50 shadow-sm hover:border-brand-primary transition-colors">
-            <span id="gps-home-dot" class="inline-flex rounded-full h-2 w-2 bg-brand-warning"></span>
-            <span id="gps-home-text" class="text-xs font-medium text-brand-text">Tap to acquire live GPS location</span>
-          </button>
-        </div>
-
-        <!-- Android APK Download Banner -->
-        <a href="releases/travel-alarm.apk" download="travel-alarm.apk" class="w-full bg-brand-primary/20 border border-brand-primary/60 rounded-xl px-4 py-2.5 flex items-center justify-between hover:bg-brand-primary/30 transition-colors">
-          <div class="flex items-center gap-2.5">
-            <span class="material-symbols-outlined text-brand-emerald text-xl">android</span>
-            <div class="text-left">
-              <div class="text-xs font-bold text-white">Download Android APK (v1.3.2)</div>
-              <div class="text-[10px] text-brand-text/80">Flutter Release APK • 52.7 MB • OpenStreetMap &amp; Voice Alarm</div>
-            </div>
-          </div>
-          <span class="material-symbols-outlined text-white text-lg">download</span>
+        <!-- Primary APK Download CTA -->
+        <a href="releases/travel-alarm.apk" download="travel-alarm.apk"
+           class="btn-gradient mt-6 w-full py-4 px-5 rounded-2xl text-white font-bold text-base shadow-md hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5">
+          <span class="material-symbols-outlined text-2xl">android</span>
+          <span>Download Android APK (v1.3.2)</span>
+          <span class="material-symbols-outlined text-xl">download</span>
         </a>
+        <p class="text-xs text-brand-muted mt-2.5">
+          Flutter Release APK • 52.7 MB • Android 7.0+
+        </p>
+      </div>
 
-        <!-- Error / Permission Banner -->
-        <div id="error-banner" class="hidden bg-brand-danger/15 border border-brand-danger/60 text-red-200 rounded-xl p-3 text-xs flex items-start gap-2">
-          <span class="material-symbols-outlined text-brand-danger text-base shrink-0">error</span>
-          <span id="error-banner-text"></span>
-        </div>
+      <!-- Highlights Card -->
+      <div class="bg-brand-card border border-brand-border rounded-3xl p-5 shadow-sm space-y-3.5">
+        <h2 class="text-sm font-bold text-brand-text uppercase tracking-wider">What's Inside v1.3.2</h2>
 
-        <!-- Destination Selection Card -->
-        <div class="w-full bg-brand-card border border-brand-secondary/60 rounded-xl p-4 shadow-md flex flex-col gap-3">
-          <label class="text-xs font-semibold text-brand-text flex items-center gap-1.5 uppercase tracking-wide">
-            <span class="material-symbols-outlined text-brand-primary text-base">near_me</span>
-            Destination
-          </label>
-
-          <form id="search-form" class="flex items-center gap-2 bg-[#3A3648] border border-brand-secondary/80 rounded-lg px-3 py-2">
-            <span class="material-symbols-outlined text-brand-text/60 text-lg">search</span>
-            <input id="destination-input" type="text" class="bg-transparent border-none outline-none text-xs text-brand-text placeholder:text-brand-text/40 w-full" placeholder="Search station, city, or address..."/>
-            <button id="clear-dest-btn" type="button" class="hidden text-brand-text/60 hover:text-white p-1">
-              <span class="material-symbols-outlined text-base">close</span>
-            </button>
-            <button id="search-submit-btn" type="submit" class="px-2.5 py-1 rounded-md bg-brand-primary text-white text-[11px] font-bold">Find</button>
-          </form>
-
-          <!-- Search Results Dropdown -->
-          <div id="search-results" class="hidden flex-col gap-1.5 max-h-44 overflow-y-auto bg-[#3A3648] border border-brand-secondary/60 rounded-lg p-2"></div>
-
-          <!-- Selected Destination Summary -->
-          <div id="selected-dest-pill" class="hidden items-center justify-between bg-[#3A3648]/80 border border-brand-emerald/40 rounded-lg px-3 py-2">
-            <div class="min-w-0 pr-2">
-              <div id="selected-dest-name" class="text-xs font-bold text-white truncate"></div>
-              <div id="selected-dest-coords" class="text-[10px] font-mono text-brand-emerald"></div>
-            </div>
-            <span id="selected-dest-dist" class="text-xs font-bold text-brand-text shrink-0">-- km</span>
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand-lightBlue text-brand-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-xl">map</span>
           </div>
-
-          <button id="btn-open-map-view" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#3A3648]/80 border border-brand-secondary/50 hover:bg-[#3A3648] transition-colors text-left">
-            <div class="flex items-center gap-2">
-              <div class="w-7 h-7 rounded-full bg-brand-primary/20 text-brand-primary flex items-center justify-center">
-                <span class="material-symbols-outlined text-sm">pin_drop</span>
-              </div>
-              <div class="flex flex-col">
-                <span class="text-xs font-semibold text-brand-text">Pick Destination on Map</span>
-                <span class="text-[10px] text-brand-text/60">Tap anywhere on OpenStreetMap to drop wake pin</span>
-              </div>
-            </div>
-            <span class="material-symbols-outlined text-brand-text/60 text-base">chevron_right</span>
-          </button>
-        </div>
-
-        <!-- Alarm Trigger Distance Card -->
-        <div class="w-full bg-brand-card border border-brand-secondary/60 rounded-xl p-4 shadow-md flex flex-col gap-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-sm font-bold text-brand-text">Alarm Trigger Distance</h3>
-              <p class="text-[11px] text-brand-text/70">50m to 5,000m before arrival</p>
-            </div>
-            <span id="radius-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-primary/20 text-brand-primary border border-brand-primary/40">500m</span>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" class="radius-card py-2 rounded-lg bg-[#3A3648] border border-brand-secondary/50 text-xs font-bold" data-val="100">100m</button>
-            <button type="button" class="radius-card py-2 rounded-lg bg-[#3A3648] border border-brand-secondary/50 text-xs font-bold" data-val="250">250m</button>
-            <button type="button" class="radius-card is-selected py-2 rounded-lg bg-brand-primary text-white border-2 border-brand-primary text-xs font-bold" data-val="500">500m</button>
-            <button type="button" class="radius-card py-2 rounded-lg bg-[#3A3648] border border-brand-secondary/50 text-xs font-bold" data-val="750">750m</button>
-            <button type="button" class="radius-card py-2 rounded-lg bg-[#3A3648] border border-brand-secondary/50 text-xs font-bold" data-val="1000">1 km</button>
-            <button type="button" class="radius-card py-2 rounded-lg bg-[#3A3648] border border-brand-secondary/50 text-xs font-bold" data-val="2000">2 km</button>
-          </div>
-
-          <div class="flex items-center justify-between pt-1">
-            <span id="radius-desc" class="text-xs text-brand-text flex items-center gap-1 font-medium">
-              <span class="material-symbols-outlined text-brand-emerald text-sm">schedule</span>
-              500 metres trigger radius
-            </span>
-            <button id="toggle-slider-btn" type="button" class="text-xs text-brand-primary font-bold hover:underline">Custom (50–5000m) →</button>
-          </div>
-
-          <div id="slider-drawer" class="hidden flex-col gap-2 pt-2 border-t border-brand-secondary/40">
-            <input id="distance-slider" type="range" min="50" max="5000" step="50" value="500" class="w-full accent-brand-primary cursor-pointer h-2 bg-[#3A3648] rounded-lg"/>
-            <div class="flex items-center gap-2">
-              <input id="custom-distance-input" type="number" min="50" max="5000" value="500" class="w-28 bg-[#3A3648] border border-brand-secondary rounded-lg px-2.5 py-1.5 text-xs font-mono text-white"/>
-              <span class="text-xs text-brand-text/70">metres (min 50, max 5000)</span>
-            </div>
-            <span id="distance-error" class="hidden text-[11px] text-red-300 font-semibold"></span>
-          </div>
-        </div>
-
-        <!-- Primary Start Alarm Button -->
-        <div class="pt-1 flex flex-col gap-2">
-          <button id="btn-start-alarm" type="button" class="w-full h-14 rounded-full bg-brand-primary hover:bg-[#9637cf] active:scale-[0.98] text-white font-bold text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-brand-primary/30 transition-all">
-            <span class="material-symbols-outlined text-xl">notifications_active</span>
-            START GPS ALARM
-          </button>
-          <p class="text-[11px] text-center text-brand-text/70 px-2">
-            Uses live device GPS &amp; Screen Wake Lock. Keep tab open for browser alarm playback.
-          </p>
-        </div>
-      </section>
-
-      <!-- ============================================== -->
-      <!-- SCREEN 2: INTERACTIVE LEAFLET MAP              -->
-      <!-- ============================================== -->
-      <section id="screen-destination" class="hidden flex flex-col space-y-3">
-        <div class="w-full h-80 rounded-2xl border border-brand-secondary/60 relative overflow-hidden shadow-xl">
-          <div id="leaflet-map" class="w-full h-full z-10"></div>
-          <button id="btn-center-me" type="button" title="Center on my location" class="absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full bg-brand-bg/90 border border-brand-secondary text-brand-emerald flex items-center justify-center shadow-lg">
-            <span class="material-symbols-outlined">my_location</span>
-          </button>
-        </div>
-
-        <div class="bg-brand-card border border-brand-secondary/60 rounded-xl p-4 flex flex-col gap-3 shadow-md">
           <div>
-            <span class="text-[10px] text-brand-primary uppercase font-bold tracking-wider">Tapped / Selected Destination</span>
-            <h4 id="map-dest-title" class="text-sm font-bold text-white truncate">Tap anywhere on the map</h4>
-            <p id="map-dest-coords" class="text-xs font-mono text-brand-text/70">Waiting for pin...</p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 bg-[#3A3648] p-2.5 rounded-lg text-center border border-brand-secondary/40">
-            <div>
-              <span class="text-[10px] text-brand-text/60 block">Live Distance</span>
-              <span id="map-sheet-dist" class="text-xs font-bold text-brand-text">--</span>
-            </div>
-            <div>
-              <span class="text-[10px] text-brand-text/60 block">Wake Zone Radius</span>
-              <span id="map-sheet-radius" class="text-xs font-bold text-brand-emerald">500 m</span>
-            </div>
-          </div>
-
-          <button id="btn-confirm-dest" type="button" class="w-full h-12 rounded-xl bg-brand-primary text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md">
-            <span>CONFIRM DESTINATION</span>
-            <span class="material-symbols-outlined text-base">arrow_forward</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- ============================================== -->
-      <!-- SCREEN 3: ACTIVE GPS TRACKING                  -->
-      <!-- ============================================== -->
-      <section id="screen-active" class="hidden flex flex-col space-y-4">
-        <div class="w-full bg-brand-card border border-brand-secondary/50 rounded-xl px-4 py-2.5 flex items-center justify-between shadow-sm">
-          <div class="flex items-center gap-2">
-            <span class="relative flex h-2.5 w-2.5">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-emerald opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-emerald"></span>
-            </span>
-            <span id="active-status-label" class="text-xs font-bold text-brand-emerald uppercase tracking-wider">LIVE GPS MONITORING</span>
-          </div>
-          <span id="active-wakelock-badge" class="text-[10px] text-brand-text/80 font-mono">WakeLock: On</span>
-        </div>
-
-        <div id="active-gps-warning" class="hidden bg-brand-warning/20 border border-brand-warning/60 text-amber-200 rounded-xl p-3 text-xs"></div>
-
-        <!-- Circular Proximity Gauge -->
-        <div class="w-full bg-brand-card border border-brand-secondary/60 rounded-2xl p-5 flex flex-col items-center justify-center relative shadow-xl">
-          <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-[#3A3648] border border-brand-secondary/50 mb-3 max-w-full">
-            <span class="material-symbols-outlined text-brand-primary text-sm">flag</span>
-            <span id="active-dest-title" class="text-xs font-bold text-brand-text truncate">Destination</span>
-          </div>
-
-          <div class="relative w-52 h-52 flex items-center justify-center my-2">
-            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
-              <circle cx="100" cy="100" r="82" class="text-[#231F31]" stroke="currentColor" stroke-width="12" fill="transparent"></circle>
-              <circle id="proximity-arc" cx="100" cy="100" r="82" class="text-brand-primary" stroke="currentColor" stroke-width="12" stroke-linecap="round" fill="transparent" stroke-dasharray="515" stroke-dashoffset="515" style="transition: stroke-dashoffset 0.8s ease-out;"></circle>
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span class="text-[10px] text-brand-text/60 uppercase tracking-widest font-semibold">Remaining</span>
-              <span id="active-distance-num" class="text-4xl font-extrabold text-white tracking-tighter leading-none mt-1">--</span>
-              <span id="active-distance-unit" class="text-[11px] font-bold text-brand-primary uppercase tracking-wider mt-1">Metres</span>
-            </div>
-          </div>
-
-          <div class="w-full bg-[#3A3648] border border-brand-secondary/50 rounded-xl p-2.5 flex items-center justify-between text-xs mt-2">
-            <span>Triggers in <strong id="trigger-diff-text" class="text-brand-primary font-bold">--</strong></span>
-            <span id="active-zone-badge" class="text-[10px] text-brand-text/80 bg-[#2D283E] px-2 py-0.5 rounded font-mono">Zone: 500m</span>
+            <div class="text-sm font-bold text-brand-text">OpenStreetMap &amp; OSRM Road Routing</div>
+            <div class="text-xs text-brand-muted">Search bus stops, railway stations, or tap on the map with live road distance &amp; ETA.</div>
           </div>
         </div>
 
-        <!-- Live Telemetry Grid -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-brand-card p-3 rounded-xl border border-brand-secondary/50">
-            <span class="text-[11px] text-brand-text/60 block">GPS Accuracy</span>
-            <div id="grid-accuracy-val" class="text-sm font-bold text-brand-text mt-1 font-mono">--</div>
-            <span id="grid-accuracy-quality" class="text-[10px] text-brand-text/60">Waiting...</span>
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand-lightBlue text-brand-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-xl">notifications_active</span>
           </div>
-          <div class="bg-brand-card p-3 rounded-xl border border-brand-secondary/50">
-            <span class="text-[11px] text-brand-text/60 block">Speed / ETA</span>
-            <div id="grid-speed-val" class="text-sm font-bold text-brand-primary mt-1 font-mono">-- km/h</div>
-            <span id="grid-eta-val" class="text-[10px] text-brand-text/60">ETA --</span>
+          <div>
+            <div class="text-sm font-bold text-brand-text">Distinctive Voice &amp; Haptic Alarm</div>
+            <div class="text-xs text-brand-muted">Repeating multi-tone alert, vibration, optional voice announcement, and Stop / Snooze controls.</div>
           </div>
         </div>
 
-        <!-- Optional Test Trigger for Indoors -->
-        <button id="btn-test-alarm" type="button" class="w-full py-2.5 rounded-full border border-brand-primary/60 text-brand-primary text-xs font-bold hover:bg-brand-primary/10 transition-colors flex items-center justify-center gap-1.5">
-          <span class="material-symbols-outlined text-sm">volume_up</span>
-          Test Alarm Sound &amp; Vibration Now
-        </button>
-
-        <button id="btn-cancel-alarm" type="button" class="w-full h-12 rounded-full border border-brand-danger/50 bg-brand-card text-brand-danger font-bold text-xs uppercase tracking-wider hover:bg-brand-danger/10 active:scale-95 transition-all flex items-center justify-center gap-2">
-          <span class="material-symbols-outlined text-base">stop_circle</span>
-          Stop Tracking
-        </button>
-      </section>
-
-      <!-- ============================================== -->
-      <!-- SCREEN 4: WAKE UP ALARM (RINGING)              -->
-      <!-- ============================================== -->
-      <section id="screen-wakeup" class="hidden flex flex-col space-y-4 text-center">
-        <div class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-brand-card border border-brand-primary shadow-lg mx-auto">
-          <span class="w-2.5 h-2.5 rounded-full bg-brand-primary animate-ping"></span>
-          <span class="text-xs font-extrabold text-white uppercase tracking-wider">ALARM ACTIVE — DESTINATION REACHED</span>
-        </div>
-
-        <div class="relative w-44 h-44 mx-auto flex items-center justify-center my-2">
-          <div class="absolute w-40 h-40 rounded-full bg-brand-primary/25 animate-ping"></div>
-          <div class="relative w-28 h-28 rounded-full bg-gradient-to-tr from-brand-emerald to-brand-primary shadow-[0_0_50px_rgba(128,43,177,0.8)] flex items-center justify-center text-white">
-            <span class="material-symbols-outlined text-5xl animate-bounce">notifications_active</span>
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand-lightBlue text-brand-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-xl">radar</span>
+          </div>
+          <div>
+            <div class="text-sm font-bold text-brand-text">Adjustable Wake-Up Radius</div>
+            <div class="text-xs text-brand-muted">Choose 100 m to 2.0 km presets or a custom radius (50 m – 5000 m) with GPS accuracy filtering.</div>
           </div>
         </div>
 
-        <div>
-          <h2 class="text-3xl font-extrabold text-white tracking-tight">Wake Up!</h2>
-          <p id="wakeup-dest-subtitle" class="text-sm text-brand-text/90 mt-1 font-medium">You have entered your destination wake zone.</p>
-        </div>
-
-        <div class="bg-brand-card border border-brand-secondary/60 rounded-xl p-4 text-left shadow-lg">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[10px] text-brand-primary uppercase font-bold">Destination</span>
-            <span id="wakeup-gps-badge" class="text-xs font-mono font-bold text-brand-emerald">GPS ±--m</span>
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand-lightBlue text-brand-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-xl">system_update</span>
           </div>
-          <h4 id="wakeup-dest-name" class="text-base font-bold text-white truncate">--</h4>
-          <p id="wakeup-distance-info" class="text-xs text-brand-text/80 mt-1 font-mono"></p>
+          <div>
+            <div class="text-sm font-bold text-brand-text">In-App Update Verification</div>
+            <div class="text-xs text-brand-muted">Built-in update checker with SHA-256 verification and silent tracking notification turned off.</div>
+          </div>
         </div>
+      </div>
 
-        <div class="flex flex-col gap-3 pt-2">
-          <button id="btn-awake" type="button" class="w-full h-16 rounded-full bg-brand-emerald hover:bg-emerald-400 active:scale-95 text-brand-bg font-extrabold text-base tracking-wider flex items-center justify-center gap-2 shadow-xl transition-all">
-            <span class="material-symbols-outlined text-2xl">check_circle</span>
-            I'M AWAKE (STOP ALARM)
-          </button>
-          <button id="btn-snooze" type="button" class="w-full h-12 rounded-full bg-brand-secondary hover:bg-brand-card active:scale-95 text-white font-bold text-xs uppercase tracking-wider border border-brand-secondary/60 flex items-center justify-center gap-2 transition-all">
-            <span class="material-symbols-outlined text-lg">snooze</span>
-            Snooze (60 Sec)
-          </button>
+      <!-- Verification / Checksum Card -->
+      <div class="bg-brand-paleBlue border border-brand-border rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-brand-text">APK SHA-256</span>
+          <a href="releases/manifest.json" class="text-brand-primary font-semibold hover:underline">manifest.json</a>
         </div>
-      </section>
-
+        <div class="text-[11px] font-mono text-brand-muted break-all select-all">
+          e66869dcf7ba8ef0179da4bd42692d31dcdf178bd9215bfacd028b309badaf3e
+        </div>
+      </div>
     </main>
+
+    <footer class="pt-6 pb-2 text-center space-y-2">
+      <a href="https://github.com/udhaya987/travel-alarm-app"
+         class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-primary hover:underline">
+        <span class="material-symbols-outlined text-base">code</span>
+        <span>View Source Repository on GitHub</span>
+      </a>
+      <p class="text-[11px] text-brand-muted">Travel Alarm — IN TIME • Flutter Android Release</p>
+    </footer>
   </div>
-
-  <script>
-    (function () {
-      // ==========================================
-      // STATE
-      // ==========================================
-      let currentPos = null; // { lat, lon, accuracy, speed }
-      let selectedDest = null; // { name, lat, lon }
-      let currentRadius = 500;
-      let initialDistanceMeters = null;
-      let alarmState = 'idle'; // 'idle' | 'monitoring' | 'triggered' | 'snoozed'
-      let consecutiveInsideCount = 0;
-
-      let watchId = null;
-      let snoozeTimeout = null;
-      let wakeLock = null;
-
-      // Audio & Vibration state
-      let audioCtx = null;
-      let sirenOsc = null;
-      let sirenGain = null;
-      let sirenModInterval = null;
-      let vibrateInterval = null;
-
-      // Leaflet map state
-      let map = null;
-      let userMarker = null;
-      let destMarker = null;
-      let geofenceCircle = null;
-      let routeLine = null;
-
-      // ==========================================
-      // DOM REFERENCES
-      // ==========================================
-      const screenHome = document.getElementById('screen-home');
-      const screenDest = document.getElementById('screen-destination');
-      const screenActive = document.getElementById('screen-active');
-      const screenWakeup = document.getElementById('screen-wakeup');
-      const backBtn = document.getElementById('header-back-btn');
-      const headerSubtitle = document.getElementById('header-subtitle');
-      const errorBanner = document.getElementById('error-banner');
-      const errorBannerText = document.getElementById('error-banner-text');
-
-      function showError(msg) {
-        errorBannerText.textContent = msg;
-        errorBanner.classList.remove('hidden');
-      }
-      function clearError() {
-        errorBanner.classList.add('hidden');
-      }
-
-      function switchScreen(target, subtitle, showBack) {
-        [screenHome, screenDest, screenActive, screenWakeup].forEach(s => s.classList.add('hidden'));
-        target.classList.remove('hidden');
-        headerSubtitle.textContent = subtitle;
-        backBtn.classList.toggle('hidden', !showBack);
-      }
-
-      // ==========================================
-      // HAVERSINE & FORMATTING
-      // ==========================================
-      function haversineMeters(lat1, lon1, lat2, lon2) {
-        const R = 6371000;
-        const toRad = d => (d * Math.PI) / 180;
-        const dLat = toRad(lat2 - lat1);
-        const dLon = toRad(lon2 - lon1);
-        const a = Math.sin(dLat / 2) ** 2 +
-          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      }
-
-      function formatDistance(meters) {
-        if (meters >= 1000) return `${(meters / 1000).toFixed(2)} km`;
-        return `${Math.round(meters)} m`;
-      }
-
-      // ==========================================
-      // REAL GPS LOCATION WATCHER
-      // ==========================================
-      function startGpsWatch() {
-        if (!('geolocation' in navigator)) {
-          showError('Geolocation is not supported by this browser.');
-          updateGpsHeader('No GPS', 'bg-brand-danger');
-          return;
-        }
-        if (watchId !== null) return;
-
-        watchId = navigator.geolocation.watchPosition(
-          onGpsSuccess,
-          onGpsError,
-          { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
-        );
-      }
-
-      function updateGpsHeader(text, dotClass) {
-        document.getElementById('gps-header-chip').textContent = text;
-        const dot = document.getElementById('gps-header-dot');
-        dot.className = `w-2 h-2 rounded-full ${dotClass}`;
-        document.getElementById('gps-home-text').textContent = text;
-        document.getElementById('gps-home-dot').className = `inline-flex rounded-full h-2 w-2 ${dotClass}`;
-      }
-
-      function onGpsSuccess(position) {
-        clearError();
-        const { latitude, longitude, accuracy, speed } = position.coords;
-        currentPos = { lat: latitude, lon: longitude, accuracy: accuracy || 999, speed: speed || 0 };
-
-        const accRound = Math.round(currentPos.accuracy);
-        if (accRound <= 25) {
-          updateGpsHeader(`GPS ±${accRound}m • High`, 'bg-brand-emerald');
-        } else if (accRound <= 100) {
-          updateGpsHeader(`GPS ±${accRound}m • Fair`, 'bg-brand-warning');
-        } else {
-          updateGpsHeader(`GPS ±${accRound}m • Weak`, 'bg-brand-danger');
-        }
-
-        updateSelectedDestDistance();
-        updateMapLayers();
-
-        if (alarmState === 'monitoring') {
-          evaluateGeofence();
-        }
-      }
-
-      function onGpsError(err) {
-        let msg = 'Unable to acquire GPS signal.';
-        if (err.code === 1) msg = 'Location permission denied. Please enable Location access in browser settings.';
-        else if (err.code === 2) msg = 'GPS position unavailable. Ensure Location/GPS is turned on.';
-        else if (err.code === 3) msg = 'GPS fix timed out. Move near a window or open sky.';
-        showError(msg);
-        updateGpsHeader('GPS Blocked', 'bg-brand-danger');
-      }
-
-      // ==========================================
-      // GEOFENCE EVALUATION WITH ACCURACY FILTER
-      // ==========================================
-      function evaluateGeofence() {
-        if (!currentPos || !selectedDest || alarmState !== 'monitoring') return;
-
-        const warnBox = document.getElementById('active-gps-warning');
-        const acc = Math.round(currentPos.accuracy);
-
-        document.getElementById('grid-accuracy-val').textContent = `±${acc} m`;
-
-        if (acc > 100) {
-          document.getElementById('grid-accuracy-quality').textContent = 'Rejected (>100m)';
-          warnBox.textContent = `Weak GPS signal (±${acc}m). Alarm will not trigger on unreliable readings.`;
-          warnBox.classList.remove('hidden');
-          return;
-        }
-
-        warnBox.classList.add('hidden');
-        document.getElementById('grid-accuracy-quality').textContent = acc <= 25 ? 'High confidence' : 'Fair signal';
-
-        const distMeters = haversineMeters(currentPos.lat, currentPos.lon, selectedDest.lat, selectedDest.lon);
-        if (initialDistanceMeters === null) {
-          initialDistanceMeters = Math.max(distMeters, currentRadius + 100);
-        }
-
-        // Update UI distance
-        const distNumEl = document.getElementById('active-distance-num');
-        const distUnitEl = document.getElementById('active-distance-unit');
-        if (distMeters >= 1000) {
-          distNumEl.textContent = (distMeters / 1000).toFixed(2);
-          distUnitEl.textContent = 'Kilometres';
-        } else {
-          distNumEl.textContent = Math.round(distMeters);
-          distUnitEl.textContent = 'Metres';
-        }
-
-        const remainingToTrigger = Math.max(0, distMeters - currentRadius);
-        document.getElementById('trigger-diff-text').textContent = formatDistance(remainingToTrigger);
-
-        // Speed & ETA
-        const speedKmh = currentPos.speed > 0 ? Math.round(currentPos.speed * 3.6) : 0;
-        document.getElementById('grid-speed-val').textContent = `${speedKmh} km/h`;
-        if (speedKmh > 2) {
-          const etaMins = Math.ceil((distMeters / 1000) / (speedKmh / 60));
-          document.getElementById('grid-eta-val').textContent = `ETA ~${etaMins} min`;
-        } else {
-          document.getElementById('grid-eta-val').textContent = 'Stationary / slow';
-        }
-
-        // Progress arc (515 circumference)
-        const progress = Math.min(1, Math.max(0, (initialDistanceMeters - distMeters) / initialDistanceMeters));
-        document.getElementById('proximity-arc').style.strokeDashoffset = 515 * (1 - progress);
-
-        // Hysteresis check: trigger immediately if <= 50% of radius, else require 2 consecutive fixes inside
-        if (distMeters <= currentRadius) {
-          consecutiveInsideCount++;
-          if (consecutiveInsideCount >= 2 || distMeters <= currentRadius * 0.5) {
-            triggerAlarm(distMeters);
-          }
-        } else {
-          consecutiveInsideCount = 0;
-        }
-      }
-
-      // ==========================================
-      // ALARM AUDIO, VIBRATION, NOTIFICATION & WAKELOCK
-      // ==========================================
-      function unlockAudioContext() {
-        try {
-          if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          }
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
-          }
-        } catch (e) {}
-      }
-
-      async function requestWakeLockAndNotifications() {
-        if ('Notification' in window && Notification.permission === 'default') {
-          try { await Notification.requestPermission(); } catch (e) {}
-        }
-        if ('wakeLock' in navigator) {
-          try {
-            wakeLock = await navigator.wakeLock.request('screen');
-            document.getElementById('active-wakelock-badge').textContent = 'WakeLock: On';
-          } catch (e) {
-            document.getElementById('active-wakelock-badge').textContent = 'WakeLock: N/A';
-          }
-        }
-      }
-
-      function releaseWakeLock() {
-        if (wakeLock) {
-          try { wakeLock.release(); } catch (e) {}
-          wakeLock = null;
-        }
-      }
-
-      function startSirenAndVibration() {
-        stopSirenAndVibration();
-        try {
-          unlockAudioContext();
-          sirenOsc = audioCtx.createOscillator();
-          sirenGain = audioCtx.createGain();
-          sirenOsc.type = 'sawtooth';
-          sirenOsc.frequency.setValueAtTime(880, audioCtx.currentTime);
-          sirenGain.gain.setValueAtTime(0.45, audioCtx.currentTime);
-          sirenOsc.connect(sirenGain);
-          sirenGain.connect(audioCtx.destination);
-          sirenOsc.start();
-
-          let high = false;
-          sirenModInterval = setInterval(() => {
-            if (sirenOsc && audioCtx) {
-              sirenOsc.frequency.setValueAtTime(high ? 880 : 520, audioCtx.currentTime);
-              high = !high;
-            }
-          }, 350);
-        } catch (e) {}
-
-        if ('vibrate' in navigator) {
-          navigator.vibrate([600, 250, 600, 250]);
-          vibrateInterval = setInterval(() => {
-            navigator.vibrate([600, 250, 600, 250]);
-          }, 2000);
-        }
-      }
-
-      function stopSirenAndVibration() {
-        if (sirenModInterval) { clearInterval(sirenModInterval); sirenModInterval = null; }
-        if (vibrateInterval) { clearInterval(vibrateInterval); vibrateInterval = null; }
-        if (sirenOsc) {
-          try { sirenOsc.stop(); sirenOsc.disconnect(); } catch (e) {}
-          sirenOsc = null;
-        }
-        if ('vibrate' in navigator) {
-          navigator.vibrate(0);
-        }
-      }
-
-      function triggerAlarm(distMeters) {
-        if (alarmState === 'triggered') return;
-        alarmState = 'triggered';
-        document.getElementById('wakeup-dest-name').textContent = selectedDest ? selectedDest.name : 'Destination';
-        document.getElementById('wakeup-gps-badge').textContent = currentPos ? `GPS ±${Math.round(currentPos.accuracy)}m` : 'GPS';
-        document.getElementById('wakeup-distance-info').textContent =
-          distMeters != null
-            ? `Distance: ${formatDistance(distMeters)} (Threshold: ${currentRadius}m)`
-            : `Manual alarm test triggered`;
-
-        switchScreen(screenWakeup, 'DESTINATION REACHED', false);
-        startSirenAndVibration();
-
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('Travel Alarm: Wake Up!', {
-            body: `Approaching ${selectedDest ? selectedDest.name : 'your stop'}!`,
-            requireInteraction: true
-          });
-        }
-      }
-
-      // ==========================================
-      // DESTINATION SEARCH (NOMINATIM) & MAP
-      // ==========================================
-      function setDestination(name, lat, lon) {
-        selectedDest = { name, lat, lon };
-        document.getElementById('destination-input').value = name;
-        document.getElementById('clear-dest-btn').classList.remove('hidden');
-        document.getElementById('selected-dest-name').textContent = name;
-        document.getElementById('selected-dest-coords').textContent = `${lat.toFixed(4)}°, ${lon.toFixed(4)}°`;
-        document.getElementById('selected-dest-pill').classList.remove('hidden');
-        document.getElementById('selected-dest-pill').classList.add('flex');
-        document.getElementById('map-dest-title').textContent = name;
-        document.getElementById('map-dest-coords').textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
-        updateSelectedDestDistance();
-        updateMapLayers();
-      }
-
-      function updateSelectedDestDistance() {
-        if (!currentPos || !selectedDest) return;
-        const d = haversineMeters(currentPos.lat, currentPos.lon, selectedDest.lat, selectedDest.lon);
-        const formatted = formatDistance(d);
-        document.getElementById('selected-dest-dist').textContent = formatted;
-        document.getElementById('map-sheet-dist').textContent = formatted;
-      }
-
-      document.getElementById('search-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const q = document.getElementById('destination-input').value.trim();
-        if (!q) return;
-        const resultsBox = document.getElementById('search-results');
-        resultsBox.innerHTML = '<div class="text-xs text-brand-text/70 p-2">Searching OpenStreetMap...</div>';
-        resultsBox.classList.remove('hidden');
-        resultsBox.classList.add('flex');
-
-        try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
-          const data = await res.json();
-          if (!data.length) {
-            resultsBox.innerHTML = '<div class="text-xs text-amber-300 p-2">No places found. Try a broader name or pick on map.</div>';
-            return;
-          }
-          resultsBox.innerHTML = '';
-          data.forEach(item => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'text-left p-2 rounded-md hover:bg-brand-card text-xs text-brand-text border-b border-brand-secondary/30 last:border-0';
-            btn.textContent = item.display_name;
-            btn.addEventListener('click', () => {
-              setDestination(item.display_name.split(',').slice(0, 2).join(', '), parseFloat(item.lat), parseFloat(item.lon));
-              resultsBox.classList.add('hidden');
-            });
-            resultsBox.appendChild(btn);
-          });
-        } catch (err) {
-          resultsBox.innerHTML = '<div class="text-xs text-red-300 p-2">Search failed (offline?). Use "Pick Destination on Map".</div>';
-        }
-      });
-
-      document.getElementById('clear-dest-btn').addEventListener('click', () => {
-        selectedDest = null;
-        document.getElementById('destination-input').value = '';
-        document.getElementById('clear-dest-btn').classList.add('hidden');
-        document.getElementById('selected-dest-pill').classList.add('hidden');
-        document.getElementById('search-results').classList.add('hidden');
-      });
-
-      function initLeafletMap() {
-        if (map) {
-          setTimeout(() => map.invalidateSize(), 150);
-          return;
-        }
-        const centerLat = currentPos ? currentPos.lat : (selectedDest ? selectedDest.lat : 13.0827);
-        const centerLon = currentPos ? currentPos.lon : (selectedDest ? selectedDest.lon : 80.2707);
-        map = L.map('leaflet-map').setView([centerLat, centerLon], 13);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          className: 'dark-tiles',
-          attribution: '© OpenStreetMap'
-        }).addTo(map);
-
-        map.on('click', (e) => {
-          const { lat, lng } = e.latlng;
-          setDestination(`Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`, lat, lng);
-        });
-        updateMapLayers();
-      }
-
-      function updateMapLayers() {
-        if (!map) return;
-        if (currentPos) {
-          if (!userMarker) {
-            userMarker = L.circleMarker([currentPos.lat, currentPos.lon], {
-              radius: 8, color: '#10B981', fillColor: '#10B981', fillOpacity: 0.9
-            }).addTo(map).bindPopup('You are here');
-          } else {
-            userMarker.setLatLng([currentPos.lat, currentPos.lon]);
-          }
-        }
-        if (selectedDest) {
-          if (!destMarker) {
-            destMarker = L.marker([selectedDest.lat, selectedDest.lon]).addTo(map);
-          } else {
-            destMarker.setLatLng([selectedDest.lat, selectedDest.lon]);
-          }
-          if (!geofenceCircle) {
-            geofenceCircle = L.circle([selectedDest.lat, selectedDest.lon], {
-              radius: currentRadius, color: '#802BB1', fillColor: '#802BB1', fillOpacity: 0.22
-            }).addTo(map);
-          } else {
-            geofenceCircle.setLatLng([selectedDest.lat, selectedDest.lon]);
-            geofenceCircle.setRadius(currentRadius);
-          }
-          if (currentPos) {
-            const pts = [[currentPos.lat, currentPos.lon], [selectedDest.lat, selectedDest.lon]];
-            if (!routeLine) {
-              routeLine = L.polyline(pts, { color: '#10B981', dashArray: '6 6', weight: 3 }).addTo(map);
-            } else {
-              routeLine.setLatLngs(pts);
-            }
-          }
-        }
-      }
-
-      // ==========================================
-      // RADIUS CONTROLS (50m - 5000m)
-      // ==========================================
-      function updateRadius(val) {
-        const num = Math.round(Number(val));
-        const errEl = document.getElementById('distance-error');
-        if (isNaN(num) || num < 50 || num > 5000) {
-          errEl.textContent = 'Distance must be between 50m and 5000m.';
-          errEl.classList.remove('hidden');
-          return false;
-        }
-        errEl.classList.add('hidden');
-        currentRadius = num;
-        document.querySelectorAll('.radius-card').forEach(c => {
-          const v = Number(c.getAttribute('data-val'));
-          if (v === currentRadius) {
-            c.className = 'radius-card is-selected py-2 rounded-lg bg-brand-primary text-white border-2 border-brand-primary text-xs font-bold';
-          } else {
-            c.className = 'radius-card py-2 rounded-lg bg-[#3A3648] border border-brand-secondary/50 text-xs font-bold';
-          }
-        });
-        const label = currentRadius >= 1000 ? `${(currentRadius / 1000).toFixed(1)} km` : `${currentRadius}m`;
-        document.getElementById('radius-badge').textContent = label;
-        document.getElementById('radius-desc').innerHTML = `<span class="material-symbols-outlined text-brand-emerald text-sm">schedule</span> ${currentRadius} metres trigger radius`;
-        document.getElementById('distance-slider').value = currentRadius;
-        document.getElementById('custom-distance-input').value = currentRadius;
-        document.getElementById('map-sheet-radius').textContent = `${currentRadius} m`;
-        document.getElementById('active-zone-badge').textContent = `Zone: ${currentRadius}m`;
-        updateMapLayers();
-        return true;
-      }
-
-      document.querySelectorAll('.radius-card').forEach(c => {
-        c.addEventListener('click', () => updateRadius(c.getAttribute('data-val')));
-      });
-      document.getElementById('toggle-slider-btn').addEventListener('click', () => {
-        const d = document.getElementById('slider-drawer');
-        d.classList.toggle('hidden');
-        d.classList.toggle('flex');
-      });
-      document.getElementById('distance-slider').addEventListener('input', e => updateRadius(e.target.value));
-      document.getElementById('custom-distance-input').addEventListener('input', e => updateRadius(e.target.value));
-
-      // ==========================================
-      // NAVIGATION & ALARM BUTTONS
-      // ==========================================
-      document.getElementById('btn-request-gps').addEventListener('click', startGpsWatch);
-
-      document.getElementById('btn-open-map-view').addEventListener('click', () => {
-        startGpsWatch();
-        switchScreen(screenDest, 'Tap Map to Pin Stop', true);
-        initLeafletMap();
-        if (currentPos && map) map.setView([currentPos.lat, currentPos.lon], 14);
-      });
-
-      document.getElementById('btn-center-me').addEventListener('click', () => {
-        startGpsWatch();
-        if (currentPos && map) map.setView([currentPos.lat, currentPos.lon], 15);
-      });
-
-      document.getElementById('btn-confirm-dest').addEventListener('click', () => {
-        if (!selectedDest) {
-          showError('Tap on the map to place a destination pin first.');
-          return;
-        }
-        switchScreen(screenHome, 'Live GPS Ready', false);
-      });
-
-      backBtn.addEventListener('click', () => {
-        if (alarmState === 'monitoring' || alarmState === 'snoozed') {
-          if (confirm('Stop active GPS alarm tracking?')) {
-            alarmState = 'idle';
-            if (snoozeTimeout) clearTimeout(snoozeTimeout);
-            stopSirenAndVibration();
-            releaseWakeLock();
-            switchScreen(screenHome, 'Live GPS Ready', false);
-          }
-        } else {
-          switchScreen(screenHome, 'Live GPS Ready', false);
-        }
-      });
-
-      document.getElementById('btn-start-alarm').addEventListener('click', async () => {
-        clearError();
-        if (!selectedDest) {
-          showError('Please search for or pick a destination on the map first.');
-          return;
-        }
-        if (!updateRadius(document.getElementById('custom-distance-input').value)) {
-          return;
-        }
-        unlockAudioContext();
-        startGpsWatch();
-        await requestWakeLockAndNotifications();
-
-        alarmState = 'monitoring';
-        consecutiveInsideCount = 0;
-        initialDistanceMeters = currentPos
-          ? haversineMeters(currentPos.lat, currentPos.lon, selectedDest.lat, selectedDest.lon)
-          : null;
-
-        document.getElementById('active-dest-title').textContent = selectedDest.name;
-        document.getElementById('active-status-label').textContent = 'LIVE GPS MONITORING';
-        switchScreen(screenActive, 'Active GPS Tracking', true);
-
-        if (currentPos) {
-          evaluateGeofence();
-        }
-        if (window.AndroidBridge && window.AndroidBridge.startForegroundAlarm) {
-          window.AndroidBridge.startForegroundAlarm(selectedDest.name, selectedDest.lat, selectedDest.lon, currentRadius);
-        }
-      });
-
-      document.getElementById('btn-test-alarm').addEventListener('click', () => {
-        const dist = (currentPos && selectedDest)
-          ? haversineMeters(currentPos.lat, currentPos.lon, selectedDest.lat, selectedDest.lon)
-          : null;
-        triggerAlarm(dist);
-      });
-
-      document.getElementById('btn-cancel-alarm').addEventListener('click', () => {
-        alarmState = 'idle';
-        if (snoozeTimeout) clearTimeout(snoozeTimeout);
-        stopSirenAndVibration();
-        releaseWakeLock();
-        if (window.AndroidBridge && window.AndroidBridge.stopForegroundAlarm) {
-          window.AndroidBridge.stopForegroundAlarm();
-        }
-        switchScreen(screenHome, 'Live GPS Ready', false);
-      });
-
-      document.getElementById('btn-awake').addEventListener('click', () => {
-        alarmState = 'idle';
-        if (snoozeTimeout) clearTimeout(snoozeTimeout);
-        stopSirenAndVibration();
-        releaseWakeLock();
-        if (window.AndroidBridge && window.AndroidBridge.stopForegroundAlarm) {
-          window.AndroidBridge.stopForegroundAlarm();
-        }
-        switchScreen(screenHome, 'Live GPS Ready', false);
-      });
-
-      document.getElementById('btn-snooze').addEventListener('click', () => {
-        stopSirenAndVibration();
-        alarmState = 'snoozed';
-        document.getElementById('active-status-label').textContent = 'SNOOZED (60s)';
-        switchScreen(screenActive, 'Snoozed for 60s', true);
-        if (window.AndroidBridge && window.AndroidBridge.snoozeForegroundAlarm) {
-          window.AndroidBridge.snoozeForegroundAlarm();
-        }
-        if (snoozeTimeout) clearTimeout(snoozeTimeout);
-        snoozeTimeout = setTimeout(() => {
-          if (alarmState === 'snoozed') {
-            const dist = (currentPos && selectedDest)
-              ? haversineMeters(currentPos.lat, currentPos.lon, selectedDest.lat, selectedDest.lon)
-              : null;
-            triggerAlarm(dist);
-          }
-        }, 60000);
-      });
-
-      // Automatically start GPS watcher on load
-      startGpsWatch();
-    })();
-  </script>
 </body>
 </html>
