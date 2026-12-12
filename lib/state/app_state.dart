@@ -400,33 +400,52 @@ class AppState extends ChangeNotifier {
 
   Future<void> dismissAndCompleteJourney({bool arrivedSafely = true}) async {
     _snoozeTimer?.cancel();
-    await AlarmService.instance.stopAlarm();
-    await NotificationService.instance.cancelAlarmNotification();
-    await _fgPositionSub?.cancel();
-    _fgPositionSub = null;
-    BackgroundTrackingService.stopTracking();
+    _snoozeTimer = null;
 
     final dest = _selectedDestination;
     final started = _journeyStartedAt;
-    if (dest != null && started != null) {
-      final record = JourneyRecord(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        destination: dest,
-        startedAt: started,
-        completedAt: DateTime.now(),
-        alarmDistanceMeters: _settings.alarmDistanceMeters,
-        totalDistanceMeters: _initialDistanceMeters ?? _remainingDistanceMeters ?? 0,
-        arrivedSafely: arrivedSafely,
-      );
-      _journeyHistory = [record, ..._journeyHistory];
-      await _storage.saveJourneyHistory(_journeyHistory);
-    }
+    final totalDist = _initialDistanceMeters ?? _remainingDistanceMeters ?? 0;
 
+    // Immediately transition state to idle so UI & listeners stop right away
     _journeyStatus = JourneyStatus.idle;
     _journeyStartedAt = null;
     _initialDistanceMeters = null;
     _consecutiveInsideCount = 0;
     notifyListeners();
+
+    try {
+      BackgroundTrackingService.stopTracking();
+    } catch (_) {}
+
+    final sub = _fgPositionSub;
+    _fgPositionSub = null;
+    if (sub != null) {
+      unawaited(sub.cancel().catchError((_) {}));
+    }
+
+    try {
+      await AlarmService.instance.stopAlarm();
+    } catch (_) {}
+    try {
+      await NotificationService.instance.cancelAlarmNotification();
+    } catch (_) {}
+
+    if (dest != null && started != null) {
+      try {
+        final record = JourneyRecord(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          destination: dest,
+          startedAt: started,
+          completedAt: DateTime.now(),
+          alarmDistanceMeters: _settings.alarmDistanceMeters,
+          totalDistanceMeters: totalDist,
+          arrivedSafely: arrivedSafely,
+        );
+        _journeyHistory = [record, ..._journeyHistory];
+        await _storage.saveJourneyHistory(_journeyHistory);
+        notifyListeners();
+      } catch (_) {}
+    }
   }
 
   Future<void> clearHistory() async {

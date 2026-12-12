@@ -167,9 +167,14 @@ void onStart(ServiceInstance service) async {
   });
 
   service.on('stopMonitoring').listen((_) async {
-    await positionSub?.cancel();
+    final sub = positionSub;
     positionSub = null;
-    await NotificationService.instance.cancelAlarmNotification();
+    if (sub != null) {
+      unawaited(sub.cancel().catchError((_) {}));
+    }
+    try {
+      await NotificationService.instance.cancelAlarmNotification();
+    } catch (_) {}
     await service.stopSelf();
   });
 }

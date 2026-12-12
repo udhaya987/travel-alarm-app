@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -103,9 +104,8 @@ class AlarmTriggerScreen extends StatelessWidget {
                       label: "Stop Alarm • I'm Awake",
                       icon: Icons.check_circle_rounded,
                       backgroundColor: AppColors.gpsGood,
-                      onPressed: () async {
-                        await state.dismissAndCompleteJourney(arrivedSafely: true);
-                        if (!context.mounted) return;
+                      onPressed: () {
+                        unawaited(state.dismissAndCompleteJourney(arrivedSafely: true));
                         Navigator.of(context).popUntil((route) => route.isFirst);
                       },
                     ),

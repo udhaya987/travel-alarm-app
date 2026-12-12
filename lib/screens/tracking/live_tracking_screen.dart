@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -248,28 +249,28 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 ),
               const SizedBox(height: 16),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: isPaused ? state.resumeJourney : state.pauseJourney,
-                      icon: Icon(isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-                      label: Text(isPaused ? 'Resume' : 'Pause'),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    unawaited(state.dismissAndCompleteJourney(arrivedSafely: false));
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.gpsLost, width: 1.5),
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.stop_circle_outlined, color: AppColors.gpsLost),
+                  label: const Text(
+                    'Stop Tracking',
+                    style: TextStyle(
+                      color: AppColors.gpsLost,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        await state.dismissAndCompleteJourney(arrivedSafely: false);
-                        if (!context.mounted) return;
-                        Navigator.of(context).pop();
-                      },
-                      icon: const Icon(Icons.stop_circle_outlined, color: AppColors.gpsLost),
-                      label: const Text('Stop', style: TextStyle(color: AppColors.gpsLost)),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),

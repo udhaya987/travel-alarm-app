@@ -13,6 +13,7 @@ import 'package:travel_alarm_app/screens/profile/user_profile_screen.dart';
 import 'package:travel_alarm_app/screens/settings/about_screen.dart';
 import 'package:travel_alarm_app/screens/settings/settings_screen.dart';
 import 'package:travel_alarm_app/screens/tracking/journey_confirmation_screen.dart';
+import 'package:travel_alarm_app/screens/tracking/live_tracking_screen.dart';
 import 'package:travel_alarm_app/services/distance_service.dart';
 import 'package:travel_alarm_app/services/route_service.dart';
 import 'package:travel_alarm_app/services/update_service.dart';
@@ -307,6 +308,54 @@ void main() {
       await tester.tap(find.text('Start Travel Alarm'));
       await tester.pumpAndSettle();
       expect(find.byType(JourneyConfirmationScreen), findsOneWidget);
+    });
+
+    testWidgets('LiveTrackingScreen has Stop Tracking without Pause and pops cleanly on Stop',
+        (tester) async {
+      final state = AppState();
+      state.selectDestination(
+        const Destination(
+          id: 'dest_stop',
+          name: 'Central Station',
+          subtitle: 'Main Concourse',
+          latitude: 13.0827,
+          longitude: 80.2755,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: MaterialApp(
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                body: ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).push(
+                    MaterialPageRoute(builder: (_) => const LiveTrackingScreen()),
+                  ),
+                  child: const Text('Open Tracking'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Tracking'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveTrackingScreen), findsOneWidget);
+      expect(find.text('Pause'), findsNothing);
+      expect(find.text('Resume'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Stop Tracking'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Stop Tracking'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveTrackingScreen), findsNothing);
+      expect(state.journeyStatus, JourneyStatus.idle);
     });
   });
 }
