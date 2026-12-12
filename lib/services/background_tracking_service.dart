@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:geolocator/geolocator.dart';
 import '../core/utils/distance_formatter.dart';
+import 'alarm_service.dart';
 import 'distance_service.dart';
 import 'notification_service.dart';
 
@@ -36,18 +37,39 @@ class BackgroundTrackingService {
     required double destLat,
     required double destLon,
     required int radiusMeters,
+    String toneId = 'beacon_pulse',
+    bool soundEnabled = true,
+    bool vibrationEnabled = true,
+    double volume = 0.85,
+    bool voiceAnnouncementEnabled = true,
+    int snoozeMinutes = 2,
   }) async {
     await initialize();
     final running = await _service.isRunning();
     if (!running) {
       await _service.startService();
+      await Future.delayed(const Duration(milliseconds: 300));
     }
     _service.invoke('startMonitoring', {
       'destName': destinationName,
       'destLat': destLat,
       'destLon': destLon,
       'radiusMeters': radiusMeters,
+      'toneId': toneId,
+      'soundEnabled': soundEnabled,
+      'vibrationEnabled': vibrationEnabled,
+      'volume': volume,
+      'voiceAnnouncementEnabled': voiceAnnouncementEnabled,
+      'snoozeMinutes': snoozeMinutes,
     });
+  }
+
+  static void snoozeAlarm() {
+    _service.invoke('snoozeMonitoring');
+  }
+
+  static void stopAlarmOnly() {
+    _service.invoke('stopAlarmOnly');
   }
 
   static void pauseTracking() {
@@ -77,10 +99,34 @@ void onStart(ServiceInstance service) async {
   double? destLat;
   double? destLon;
   int radiusMeters = 500;
+  String toneId = 'beacon_pulse';
+  bool soundEnabled = true;
+  bool vibrationEnabled = true;
+  double volume = 0.85;
+  bool voiceAnnouncementEnabled = true;
+  int snoozeMinutes = 2;
   int consecutiveInside = 0;
   bool paused = false;
   bool triggered = false;
   StreamSubscription<Position>? positionSub;
+  Timer? snoozeTimer;
+
+  Future<void> triggerServiceAlarm(String distanceLabel) async {
+    if (triggered) return;
+    triggered = true;
+    await NotificationService.instance.showAlarmNotification(
+      destinationName: destName,
+      distanceLabel: distanceLabel,
+    );
+    await AlarmService.instance.startAlarm(
+      toneId: toneId,
+      soundEnabled: soundEnabled,
+      vibrationEnabled: vibrationEnabled,
+      volume: volume,
+      voiceAnnouncementEnabled: voiceAnnouncementEnabled,
+      destinationName: destName,
+    );
+  }
 
   void startStream() {
     positionSub?.cancel();
@@ -141,11 +187,7 @@ void onStart(ServiceInstance service) async {
       });
 
       if (eval.shouldTriggerAlarm && !triggered) {
-        triggered = true;
-        await NotificationService.instance.showAlarmNotification(
-          destinationName: destName,
-          distanceLabel: formattedDist,
-        );
+        await triggerServiceAlarm(formattedDist);
         service.invoke('alarmTriggered', {
           'distanceMeters': eval.distanceMeters,
           'accuracy': pos.accuracy,
@@ -160,9 +202,17 @@ void onStart(ServiceInstance service) async {
     destLat = (event['destLat'] as num?)?.toDouble();
     destLon = (event['destLon'] as num?)?.toDouble();
     radiusMeters = (event['radiusMeters'] as num?)?.toInt() ?? 500;
+    toneId = (event['toneId'] as String?) ?? 'beacon_pulse';
+    soundEnabled = (event['soundEnabled'] as bool?) ?? true;
+    vibrationEnabled = (event['vibrationEnabled'] as bool?) ?? true;
+    volume = (event['volume'] as num?)?.toDouble() ?? 0.85;
+    voiceAnnouncementEnabled = (event['voiceAnnouncementEnabled'] as bool?) ?? true;
+    snoozeMinutes = (event['snoozeMinutes'] as num?)?.toInt() ?? 2;
     consecutiveInside = 0;
     paused = false;
     triggered = false;
+    snoozeTimer?.cancel();
+    snoozeTimer = null;
     if (service is AndroidServiceInstance) {
       if (await service.isForegroundService()) {
         service.setForegroundNotificationInfo(
@@ -192,13 +242,39 @@ void onStart(ServiceInstance service) async {
     consecutiveInside = 0;
   });
 
+  service.on('snoozeMonitoring').listen((_) async {
+    await AlarmService.instance.stopAlarm();
+    await NotificationService.instance.cancelAlarmNotification();
+    triggered = false;
+    snoozeTimer?.cancel();
+    snoozeTimer = Timer(Duration(minutes: snoozeMinutes), () async {
+      if (!paused && destLat != null && destLon != null && !triggered) {
+        await triggerServiceAlarm(
+          DistanceFormatter.formatMeters(radiusMeters.toDouble()),
+        );
+        service.invoke('alarmTriggered', {
+          'distanceMeters': radiusMeters.toDouble(),
+          'accuracy': 0.0,
+        });
+      }
+    });
+  });
+
+  service.on('stopAlarmOnly').listen((_) async {
+    await AlarmService.instance.stopAlarm();
+    await NotificationService.instance.cancelAlarmNotification();
+  });
+
   service.on('stopMonitoring').listen((_) async {
+    snoozeTimer?.cancel();
+    snoozeTimer = null;
     final sub = positionSub;
     positionSub = null;
     if (sub != null) {
       unawaited(sub.cancel().catchError((_) {}));
     }
     try {
+      await AlarmService.instance.stopAlarm();
       await NotificationService.instance.cancelAlarmNotification();
     } catch (_) {}
     await service.stopSelf();

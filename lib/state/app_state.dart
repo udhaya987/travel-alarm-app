@@ -150,10 +150,32 @@ class AppState extends ChangeNotifier {
     });
 
     _bgAlarmSub = BackgroundTrackingService.onAlarmTriggered.listen((event) {
-      if (_journeyStatus == JourneyStatus.tracking) {
+      if (_journeyStatus == JourneyStatus.tracking ||
+          _journeyStatus == JourneyStatus.snoozed) {
         _triggerAlarm();
       }
     });
+
+    final savedActive = await _storage.loadActiveJourney();
+    if (savedActive != null && savedActive['destination'] is Map<String, dynamic>) {
+      try {
+        _selectedDestination = Destination.fromJson(
+          savedActive['destination'] as Map<String, dynamic>,
+        );
+        _journeyStartedAt = DateTime.tryParse(
+              (savedActive['startedAt'] as String?) ?? '',
+            ) ??
+            DateTime.now();
+        _initialDistanceMeters =
+            (savedActive['initialDistanceMeters'] as num?)?.toDouble();
+        _initialRoadDistanceMeters =
+            (savedActive['initialRoadDistanceMeters'] as num?)?.toDouble();
+        _journeyStatus = JourneyStatus.tracking;
+        _recomputePreviewDistance();
+        _startForegroundStream();
+        unawaited(refreshRouteEstimate());
+      } catch (_) {}
+    }
 
     _initialized = true;
     notifyListeners();
@@ -314,14 +336,28 @@ class AppState extends ChangeNotifier {
     _startForegroundStream();
     notifyListeners();
 
-    // Launch notification permission, background service, and route fetch without blocking UI navigation
+    // Launch notification permission, background service, active persistence, and route fetch without blocking UI navigation
     unawaited(NotificationService.instance.requestPermission().catchError((_) => true));
+    unawaited(
+      _storage.saveActiveJourney(
+        destination: dest,
+        startedAt: _journeyStartedAt!,
+        initialDistanceMeters: _initialDistanceMeters,
+        initialRoadDistanceMeters: _initialRoadDistanceMeters,
+      ),
+    );
     unawaited(
       BackgroundTrackingService.startTracking(
         destinationName: dest.name,
         destLat: dest.latitude,
         destLon: dest.longitude,
         radiusMeters: _settings.alarmDistanceMeters,
+        toneId: _settings.toneId,
+        soundEnabled: _settings.soundEnabled,
+        vibrationEnabled: _settings.vibrationEnabled,
+        volume: _settings.alarmVolume,
+        voiceAnnouncementEnabled: _settings.voiceAnnouncementEnabled,
+        snoozeMinutes: _settings.snoozeMinutes,
       ),
     );
     unawaited(refreshRouteEstimate());
@@ -411,6 +447,7 @@ class AppState extends ChangeNotifier {
   Future<void> snoozeAlarm() async {
     await AlarmService.instance.stopAlarm();
     await NotificationService.instance.cancelAlarmNotification();
+    BackgroundTrackingService.snoozeAlarm();
     _journeyStatus = JourneyStatus.snoozed;
     notifyListeners();
 
@@ -443,8 +480,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     try {
+      BackgroundTrackingService.stopAlarmOnly();
       BackgroundTrackingService.stopTracking();
     } catch (_) {}
+    unawaited(_storage.clearActiveJourney().catchError((_) {}));
 
     final sub = _fgPositionSub;
     _fgPositionSub = null;

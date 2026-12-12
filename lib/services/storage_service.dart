@@ -11,6 +11,7 @@ class StorageService {
   static const _kSavedDestinations = 'travel_alarm_saved_dests_v1';
   static const _kHistory = 'travel_alarm_history_v1';
   static const _kLastUpdateCheck = 'travel_alarm_last_update_check_v1';
+  static const _kActiveJourney = 'travel_alarm_active_journey_v1';
 
   Future<UserProfile> loadProfile() async {
     final prefs = await SharedPreferences.getInstance();
@@ -99,5 +100,39 @@ class StorageService {
   Future<void> saveLastUpdateCheck(DateTime time) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kLastUpdateCheck, time.toIso8601String());
+  }
+
+  Future<void> saveActiveJourney({
+    required Destination destination,
+    required DateTime startedAt,
+    required double? initialDistanceMeters,
+    required double? initialRoadDistanceMeters,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kActiveJourney,
+      jsonEncode({
+        'destination': destination.toJson(),
+        'startedAt': startedAt.toIso8601String(),
+        'initialDistanceMeters': initialDistanceMeters,
+        'initialRoadDistanceMeters': initialRoadDistanceMeters,
+      }),
+    );
+  }
+
+  Future<Map<String, dynamic>?> loadActiveJourney() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kActiveJourney);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> clearActiveJourney() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kActiveJourney);
   }
 }

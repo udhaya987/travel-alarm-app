@@ -19,7 +19,9 @@ class AlarmService {
   Timer? _vibrationTimer;
   Timer? _rampTimer;
   Timer? _voiceTimer;
+  Timer? _previewStopTimer;
   bool _isPlaying = false;
+  bool _isPreview = false;
 
   bool get isPlaying => _isPlaying;
 
@@ -47,7 +49,13 @@ class AlarmService {
     bool voiceAnnouncementEnabled = true,
     String? destinationName,
   }) async {
+    _previewStopTimer?.cancel();
+    _previewStopTimer = null;
+    if (_isPreview && _isPlaying) {
+      await stopAlarm();
+    }
     if (_isPlaying) return;
+    _isPreview = false;
     _isPlaying = true;
     await _configureAlarmAudioContext();
 
@@ -70,14 +78,15 @@ class AlarmService {
     bool voiceAnnouncement = false,
   }) async {
     await stopAlarm();
+    _isPreview = true;
     _isPlaying = true;
     await _configureAlarmAudioContext();
     await _playLoopingTone(toneId, volume.clamp(0.15, 1.0), loop: false);
     if (voiceAnnouncement) {
       _speakAnnouncement(null);
     }
-    Future.delayed(const Duration(seconds: 4), () {
-      if (_isPlaying) {
+    _previewStopTimer = Timer(const Duration(seconds: 4), () {
+      if (_isPlaying && _isPreview) {
         stopAlarm();
       }
     });
@@ -99,14 +108,18 @@ class AlarmService {
       voiceAnnouncementEnabled: voiceAnnouncementEnabled,
       destinationName: null,
     );
-    Future.delayed(const Duration(seconds: 5), () {
-      if (_isPlaying) {
+    _isPreview = true;
+    _previewStopTimer = Timer(const Duration(seconds: 5), () {
+      if (_isPlaying && _isPreview) {
         stopAlarm();
       }
     });
   }
 
   Future<void> stopAlarm() async {
+    _previewStopTimer?.cancel();
+    _previewStopTimer = null;
+    _isPreview = false;
     _isPlaying = false;
     _vibrationTimer?.cancel();
     _vibrationTimer = null;

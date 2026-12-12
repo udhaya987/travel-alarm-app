@@ -1,16 +1,17 @@
 {
   "app_name": "Travel Alarm",
-  "latest_version": "1.3.2",
-  "build_number": 10,
+  "latest_version": "1.3.3",
+  "build_number": 11,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-12",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "e66869dcf7ba8ef0179da4bd42692d31dcdf178bd9215bfacd028b309badaf3e",
+  "sha256": "eb2a0144115d212fb82177c658415319ef6bfebf28910e134568faf50eeca1ec",
   "file_size": "52.7 MB",
   "force_update": false,
   "release_notes": [
-    "Turned off the persistent 'Navigating to destination / Acquiring live GPS status...' notification",
-    "Kept the Destination Wake-Up Alarm notification and Recent Journeys road distance fix",
-    "Includes cyan-blue & white light theme and official IN TIME logo"
+    "Fixed BUG-1: Added root assets/app_logo.jpg so the IN TIME logo loads on GitHub Pages",
+    "Fixed R3/R4: Background service now starts looping alarm audio & syncs snooze timers",
+    "Fixed R5: Persisted active journey across app restarts",
+    "Fixed R7: Prevented preview/test alarm timer from interrupting or blocking real alarms"
   ]
 }
