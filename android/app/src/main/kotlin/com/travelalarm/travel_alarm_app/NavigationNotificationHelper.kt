@@ -79,7 +79,6 @@ object NavigationNotificationHelper {
             .setContentText(metaLine)
             .setCustomContentView(collapsedView)
             .setCustomBigContentView(expandedView)
-            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
