@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:permission_handler/permission_handler.dart' hide ServiceStatus;
 
 enum LocationPermissionState {
   grantedAlways,
@@ -36,6 +38,43 @@ class LocationService {
     }
   }
 
+  Future<LocationPermissionState> requestBackgroundPermission() async {
+    final current = await checkPermissionState();
+    if (current != LocationPermissionState.grantedWhileInUse &&
+        current != LocationPermissionState.grantedAlways) {
+      return current;
+    }
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return current;
+    }
+    try {
+      final status = await Permission.locationAlways.request();
+      if (status.isGranted) {
+        return LocationPermissionState.grantedAlways;
+      }
+    } catch (_) {}
+    return await checkPermissionState();
+  }
+
+  Future<bool> isBatteryOptimizationIgnored() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      return await Permission.ignoreBatteryOptimizations.isGranted;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<bool> requestIgnoreBatteryOptimizations() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      final status = await Permission.ignoreBatteryOptimizations.request();
+      return status.isGranted;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<Position?> getCurrentPosition() async {
     final state = await checkPermissionState();
     if (state != LocationPermissionState.grantedAlways &&
@@ -50,14 +89,36 @@ class LocationService {
         ),
       );
     } catch (_) {
-      return await Geolocator.getLastKnownPosition();
+      try {
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null) {
+          final age = DateTime.now().difference(last.timestamp);
+          if (age.inMinutes <= 2 && last.accuracy <= 100.0) {
+            return last;
+          }
+        }
+      } catch (_) {}
+      return null;
     }
   }
 
-  Stream<Position> positionStream({required double remainingMeters}) {
-    final distanceFilter = remainingMeters <= 2000
-        ? 5
-        : (remainingMeters <= 10000 ? 25 : 60);
+  Stream<Position> positionStream({
+    required double remainingMeters,
+    bool isIdle = false,
+  }) {
+    final int distanceFilter = isIdle
+        ? 25
+        : (remainingMeters <= 2500 ? 5 : 15);
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return Geolocator.getPositionStream(
+        locationSettings: AndroidSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: distanceFilter,
+          intervalDuration: Duration(seconds: isIdle ? 5 : 2),
+        ),
+      );
+    }
 
     return Geolocator.getPositionStream(
       locationSettings: LocationSettings(
@@ -65,6 +126,11 @@ class LocationService {
         distanceFilter: distanceFilter,
       ),
     );
+  }
+
+  Stream<ServiceStatus> serviceStatusStream() {
+    if (kIsWeb) return const Stream.empty();
+    return Geolocator.getServiceStatusStream();
   }
 
   Future<bool> openLocationSettings() => Geolocator.openLocationSettings();

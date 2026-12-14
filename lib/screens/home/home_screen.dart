@@ -248,9 +248,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   child: Text(
                                     !gpsReady
                                         ? 'Tap to enable GPS location'
-                                        : (pos == null
-                                            ? 'Acquiring GPS fix...'
-                                            : 'GPS Ready • ±${pos.accuracy.round()}m'),
+                                        : (state.gpsSignalLost
+                                            ? 'GPS signal lost • Reconnecting...'
+                                            : (pos == null
+                                                ? 'Acquiring GPS fix...'
+                                                : 'GPS Ready • ±${pos.accuracy.round()}m')),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -260,18 +262,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     ),
                                   ),
                                 ),
-                                if (!state.isOnline)
-                                  const Padding(
-                                    padding: EdgeInsets.only(left: 6),
-                                    child: Text(
-                                      'Offline',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.gpsFair,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                Container(
+                                  margin: const EdgeInsets.only(left: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: state.isOnline
+                                        ? AppColors.gpsGood.withValues(alpha: 0.12)
+                                        : AppColors.gpsLost.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    state.isOnline ? 'Connected' : 'No Internet',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: state.isOnline
+                                          ? AppColors.gpsGood
+                                          : AppColors.gpsLost,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
+                                ),
                               ],
                             ),
                           ),
@@ -279,7 +292,50 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+
+                  if (!state.isOnline) ...[
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.gpsFair.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: AppColors.gpsFair.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off_rounded,
+                            color: AppColors.gpsFair,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'Internet connection is required to search for destinations and retrieve accurate route information. Please turn on your internet connection.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textPrimary,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () => state.checkInternetNow(),
+                            child: const Text(
+                              'RETRY',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
 
                   if (isActiveJourney && selected != null) ...[
                     _activeJourneyBanner(context, state, selected),

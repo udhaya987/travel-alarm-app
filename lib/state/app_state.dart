@@ -59,6 +59,14 @@ class AppState extends ChangeNotifier {
   bool _isOnline = true;
   bool get isOnline => _isOnline;
 
+  bool _gpsSignalLost = false;
+  bool get gpsSignalLost => _gpsSignalLost;
+
+  String? _gpsError;
+  String? get gpsError => _gpsError;
+
+  bool _streamFineMode = false;
+
   JourneyStatus _journeyStatus = JourneyStatus.idle;
   JourneyStatus get journeyStatus => _journeyStatus;
 
@@ -89,6 +97,7 @@ class AppState extends ChangeNotifier {
   UpdateCheckResult? get latestUpdateResult => _latestUpdateResult;
 
   StreamSubscription<Position>? _fgPositionSub;
+  StreamSubscription<ServiceStatus>? _serviceStatusSub;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   StreamSubscription<Map<String, dynamic>?>? _bgLocationSub;
   StreamSubscription<Map<String, dynamic>?>? _bgAlarmSub;
@@ -138,8 +147,24 @@ class AppState extends ChangeNotifier {
     final conn = await Connectivity().checkConnectivity();
     _isOnline = !conn.contains(ConnectivityResult.none);
     _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
-      _isOnline = !results.contains(ConnectivityResult.none);
+      final onlineNow = !results.contains(ConnectivityResult.none);
+      final changed = onlineNow != _isOnline;
+      _isOnline = onlineNow;
+      if (onlineNow && changed && _selectedDestination != null) {
+        unawaited(refreshRouteEstimate());
+      }
       notifyListeners();
+    });
+
+    _serviceStatusSub = _locationService.serviceStatusStream().listen((status) async {
+      if (status == ServiceStatus.disabled) {
+        _permissionState = LocationPermissionState.serviceDisabled;
+        _gpsSignalLost = true;
+        _gpsError = 'Device GPS is turned off. Please enable Location services.';
+        notifyListeners();
+      } else {
+        await refreshLocationPermissionAndFix();
+      }
     });
 
     _bgLocationSub = BackgroundTrackingService.onLocationUpdate.listen((event) {
@@ -187,12 +212,38 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<bool> checkInternetNow() async {
+    try {
+      final conn = await Connectivity().checkConnectivity();
+      _isOnline = !conn.contains(ConnectivityResult.none);
+      if (_isOnline && _selectedDestination != null) {
+        unawaited(refreshRouteEstimate());
+      }
+      notifyListeners();
+      return _isOnline;
+    } catch (_) {
+      return _isOnline;
+    }
+  }
+
   Future<void> refreshLocationPermissionAndFix() async {
     _permissionState = await _locationService.checkPermissionState();
     if (_permissionState == LocationPermissionState.grantedAlways ||
         _permissionState == LocationPermissionState.grantedWhileInUse) {
+      _gpsError = null;
       _currentPosition = await _locationService.getCurrentPosition();
+      if (_currentPosition != null) {
+        _gpsSignalLost = false;
+      }
       _recomputePreviewDistance();
+      if (_fgPositionSub == null) {
+        _startForegroundStream(isIdle: _journeyStatus == JourneyStatus.idle);
+      }
+    } else if (_permissionState == LocationPermissionState.serviceDisabled) {
+      _gpsSignalLost = true;
+      _gpsError = 'Device GPS is turned off. Please enable Location services.';
+    } else {
+      _gpsError = 'Location permission is required to detect your position.';
     }
     notifyListeners();
   }
@@ -201,11 +252,19 @@ class AppState extends ChangeNotifier {
     _permissionState = await _locationService.requestForegroundPermission();
     if (_permissionState == LocationPermissionState.grantedAlways ||
         _permissionState == LocationPermissionState.grantedWhileInUse) {
+      _gpsError = null;
       _currentPosition = await _locationService.getCurrentPosition();
+      if (_currentPosition != null) {
+        _gpsSignalLost = false;
+      }
       _recomputePreviewDistance();
+      _startForegroundStream(isIdle: _journeyStatus == JourneyStatus.idle);
       notifyListeners();
       return true;
     }
+    _gpsError = _permissionState == LocationPermissionState.serviceDisabled
+        ? 'Device GPS is turned off.'
+        : 'Location permission denied.';
     notifyListeners();
     return false;
   }
@@ -304,6 +363,11 @@ class AppState extends ChangeNotifier {
   Future<bool> startJourney() async {
     final dest = _selectedDestination;
     if (dest == null) return false;
+    if (!DistanceService.isValidCoordinate(dest.latitude, dest.longitude)) {
+      _gpsError = 'Invalid destination coordinates. Please select a valid place.';
+      notifyListeners();
+      return false;
+    }
 
     // Fast permission check without blocking on a 12s GPS fix
     _permissionState = await _locationService.checkPermissionState();
@@ -312,10 +376,15 @@ class AppState extends ChangeNotifier {
     }
     if (_permissionState != LocationPermissionState.grantedAlways &&
         _permissionState != LocationPermissionState.grantedWhileInUse) {
+      _gpsError = _permissionState == LocationPermissionState.serviceDisabled
+          ? 'Device GPS is turned off.'
+          : 'Location permission is required to start tracking.';
       notifyListeners();
       return false;
     }
 
+    _gpsError = null;
+    _gpsSignalLost = false;
     _journeyStatus = JourneyStatus.tracking;
     _journeyStartedAt = DateTime.now();
     _consecutiveInsideCount = 0;
@@ -336,11 +405,12 @@ class AppState extends ChangeNotifier {
       _remainingDistanceMeters = d;
     }
 
-    _startForegroundStream();
+    _startForegroundStream(isIdle: false);
     notifyListeners();
 
-    // Launch notification permission, background service, active persistence, and route fetch without blocking UI navigation
+    // Launch notification permission, background permission, background service, active persistence, and route fetch without blocking UI navigation
     unawaited(NotificationService.instance.requestPermission().catchError((_) => true));
+    unawaited(_locationService.requestBackgroundPermission().catchError((_) => _permissionState));
     unawaited(
       _storage.saveActiveJourney(
         destination: dest,
@@ -367,51 +437,72 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void _startForegroundStream() {
+  void _startForegroundStream({bool isIdle = false}) {
     _fgPositionSub?.cancel();
+    final rem = _remainingDistanceMeters ?? 5000;
+    _streamFineMode = !isIdle && rem <= 2500;
     _fgPositionSub = _locationService
-        .positionStream(remainingMeters: _remainingDistanceMeters ?? 5000)
-        .listen((pos) {
-      _currentPosition = pos;
-      if (_journeyStatus != JourneyStatus.tracking || _selectedDestination == null) {
+        .positionStream(remainingMeters: rem, isIdle: isIdle)
+        .listen(
+      (pos) {
+        if (!DistanceService.isValidCoordinate(pos.latitude, pos.longitude)) {
+          return;
+        }
+        _currentPosition = pos;
+        _gpsSignalLost = false;
+        _gpsError = null;
+
+        if (_journeyStatus != JourneyStatus.tracking || _selectedDestination == null) {
+          _recomputePreviewDistance();
+          notifyListeners();
+          return;
+        }
+
+        final eval = DistanceService.evaluate(
+          currentLat: pos.latitude,
+          currentLon: pos.longitude,
+          accuracyMeters: pos.accuracy,
+          destLat: _selectedDestination!.latitude,
+          destLon: _selectedDestination!.longitude,
+          alarmRadiusMeters: _settings.alarmDistanceMeters,
+          previousConsecutiveInside: _consecutiveInsideCount,
+        );
+        _consecutiveInsideCount = eval.consecutiveInsideCount;
+        _remainingDistanceMeters = eval.distanceMeters;
+        _initialDistanceMeters ??= eval.distanceMeters;
+
+        // Upgrade from 15m filter to 5m fine filter as soon as user approaches within 2.5 km
+        if (!_streamFineMode && eval.distanceMeters <= 2500) {
+          _startForegroundStream(isIdle: false);
+        }
+
+        final movedSinceRoute = _lastRouteOrigin == null
+            ? 999.0
+            : DistanceService.haversineMeters(
+                _lastRouteOrigin!.latitude,
+                _lastRouteOrigin!.longitude,
+                pos.latitude,
+                pos.longitude,
+              );
+        final shouldRefreshEta = _lastRouteRefresh == null ||
+            DateTime.now().difference(_lastRouteRefresh!).inSeconds >= 15 ||
+            movedSinceRoute >= 150.0;
+        if (shouldRefreshEta) {
+          unawaited(refreshRouteEstimate());
+        }
+
+        if (eval.shouldTriggerAlarm) {
+          _triggerAlarm();
+        } else {
+          notifyListeners();
+        }
+      },
+      onError: (_) {
+        _gpsSignalLost = true;
+        _gpsError = 'GPS signal lost or disabled. Waiting for satellite fix...';
         notifyListeners();
-        return;
-      }
-
-      final eval = DistanceService.evaluate(
-        currentLat: pos.latitude,
-        currentLon: pos.longitude,
-        accuracyMeters: pos.accuracy,
-        destLat: _selectedDestination!.latitude,
-        destLon: _selectedDestination!.longitude,
-        alarmRadiusMeters: _settings.alarmDistanceMeters,
-        previousConsecutiveInside: _consecutiveInsideCount,
-      );
-      _consecutiveInsideCount = eval.consecutiveInsideCount;
-      _remainingDistanceMeters = eval.distanceMeters;
-      _initialDistanceMeters ??= eval.distanceMeters;
-
-      final movedSinceRoute = _lastRouteOrigin == null
-          ? 999.0
-          : DistanceService.haversineMeters(
-              _lastRouteOrigin!.latitude,
-              _lastRouteOrigin!.longitude,
-              pos.latitude,
-              pos.longitude,
-            );
-      final shouldRefreshEta = _lastRouteRefresh == null ||
-          DateTime.now().difference(_lastRouteRefresh!).inSeconds >= 15 ||
-          movedSinceRoute >= 150.0;
-      if (shouldRefreshEta) {
-        unawaited(refreshRouteEstimate());
-      }
-
-      if (eval.shouldTriggerAlarm) {
-        _triggerAlarm();
-      } else {
-        notifyListeners();
-      }
-    });
+      },
+    );
   }
 
   void pauseJourney() {
@@ -432,6 +523,7 @@ class AppState extends ChangeNotifier {
   void _triggerAlarm() {
     if (_journeyStatus == JourneyStatus.ringing) return;
     _journeyStatus = JourneyStatus.ringing;
+    BackgroundTrackingService.acknowledgeUiAlarm();
     AlarmService.instance.startAlarm(
       toneId: _settings.toneId,
       soundEnabled: _settings.soundEnabled,
@@ -551,6 +643,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _snoozeTimer?.cancel();
     _fgPositionSub?.cancel();
+    _serviceStatusSub?.cancel();
     _connectivitySub?.cancel();
     _bgLocationSub?.cancel();
     _bgAlarmSub?.cancel();

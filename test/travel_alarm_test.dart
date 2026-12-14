@@ -98,6 +98,26 @@ void main() {
       expect(DistanceService.suggestAlarmDistanceMeters(speedMps: 10.0, accuracyMeters: 10.0), 750);
       expect(DistanceService.suggestAlarmDistanceMeters(speedMps: 2.0, accuracyMeters: 15.0), 500);
     });
+
+    test('validates coordinates and triggers across 100m, 250m, 500m, 750m, 1km and custom radii', () {
+      expect(DistanceService.isValidCoordinate(13.0827, 80.2707), isTrue);
+      expect(DistanceService.isValidCoordinate(0.0, 0.0), isFalse);
+      expect(DistanceService.isValidCoordinate(double.nan, 80.27), isFalse);
+      expect(DistanceService.isValidCoordinate(95.0, 80.27), isFalse);
+
+      for (final radius in [100, 250, 350, 500, 750, 1000, 2000]) {
+        final hit = DistanceService.evaluate(
+          currentLat: 13.0827,
+          currentLon: 80.2707,
+          accuracyMeters: 10,
+          destLat: 13.0827,
+          destLon: 80.2707,
+          alarmRadiusMeters: radius,
+          previousConsecutiveInside: 0,
+        );
+        expect(hit.shouldTriggerAlarm, isTrue, reason: 'Failed for radius $radius');
+      }
+    });
   });
 
   group('ETA, Journey State & Settings', () {

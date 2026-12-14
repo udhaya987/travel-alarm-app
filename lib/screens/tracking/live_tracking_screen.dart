@@ -58,6 +58,19 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
         final isPaused = state.journeyStatus == JourneyStatus.paused;
         final isSnoozed = state.journeyStatus == JourneyStatus.snoozed;
+        final isCompleted = state.journeyStatus == JourneyStatus.idle;
+        final journeyStatusLabel = isCompleted
+            ? 'Completed'
+            : (isPaused
+                ? 'Paused'
+                : (isSnoozed ? 'Snoozed (${state.settings.snoozeMinutes}m)' : 'Active'));
+        final locationStatusLabel = state.gpsSignalLost
+            ? 'GPS Signal Lost'
+            : (pos == null
+                ? 'Acquiring GPS...'
+                : (pos.accuracy > 100
+                    ? 'Weak GPS (±${pos.accuracy.round()} m)'
+                    : 'GPS Active'));
 
         return Scaffold(
           appBar: AppBar(
@@ -79,7 +92,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           body: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              // Tracking Status Pill
+              // Tracking Status & Internet Pill
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
@@ -90,31 +103,82 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   border: Border.all(color: AppColors.lavenderBorder),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Icon(
-                      isPaused
-                          ? Icons.pause_circle_filled_rounded
-                          : (isSnoozed ? Icons.snooze_rounded : Icons.gps_fixed_rounded),
-                      size: 16,
-                      color: isPaused ? AppColors.gpsFair : AppColors.gpsGood,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          state.gpsSignalLost
+                              ? Icons.gps_off_rounded
+                              : (isPaused
+                                  ? Icons.pause_circle_filled_rounded
+                                  : (isSnoozed
+                                      ? Icons.snooze_rounded
+                                      : Icons.gps_fixed_rounded)),
+                          size: 16,
+                          color: state.gpsSignalLost
+                              ? AppColors.gpsLost
+                              : (isPaused ? AppColors.gpsFair : AppColors.gpsGood),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Status: $journeyStatusLabel • $locationStatusLabel',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isPaused
-                          ? 'TRACKING PAUSED'
-                          : (isSnoozed
-                              ? 'SNOOZED (${state.settings.snoozeMinutes}m)'
-                              : 'LIVE BACKGROUND GPS ACTIVE'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: state.isOnline
+                            ? AppColors.gpsGood.withValues(alpha: 0.14)
+                            : AppColors.gpsLost.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        state.isOnline ? 'Connected' : 'No Internet',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: state.isOnline ? AppColors.gpsGood : AppColors.gpsLost,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              if (!state.isOnline) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.gpsFair.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.gpsFair.withValues(alpha: 0.4)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.wifi_off_rounded, size: 18, color: AppColors.gpsFair),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Offline: GPS tracking continues using straight-line distance. Online route ETA unavailable.',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => state.checkInternetNow(),
+                        child: const Text('RETRY', style: TextStyle(fontWeight: FontWeight.w800)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
 
               // Prominent Gauge

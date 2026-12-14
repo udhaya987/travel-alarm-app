@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:geolocator/geolocator.dart';
+import '../core/constants/app_constants.dart';
 import '../core/utils/distance_formatter.dart';
 import 'alarm_service.dart';
 import 'distance_service.dart';
@@ -14,16 +16,16 @@ class BackgroundTrackingService {
   static bool _configured = false;
 
   static Future<void> initialize() async {
-    if (_configured) return;
+    if (_configured || kIsWeb) return;
     await NotificationService.instance.initialize();
     await _service.configure(
       androidConfiguration: AndroidConfiguration(
         onStart: onStart,
         autoStart: false,
-        isForegroundMode: false,
+        isForegroundMode: true,
         notificationChannelId: NotificationService.trackingChannelId,
         initialNotificationTitle: 'Arrivio',
-        initialNotificationContent: 'Background monitoring',
+        initialNotificationContent: 'Starting live GPS tracking...',
         foregroundServiceNotificationId: NotificationService.trackingNotificationId,
         foregroundServiceTypes: [AndroidForegroundType.location],
       ),
@@ -37,18 +39,19 @@ class BackgroundTrackingService {
     required double destLat,
     required double destLon,
     required int radiusMeters,
-    String toneId = 'beacon_pulse',
+    String toneId = AppConstants.defaultToneId,
     bool soundEnabled = true,
     bool vibrationEnabled = true,
-    double volume = 0.85,
+    double volume = 0.9,
     bool voiceAnnouncementEnabled = true,
     int snoozeMinutes = 2,
   }) async {
+    if (kIsWeb) return;
     await initialize();
     final running = await _service.isRunning();
     if (!running) {
       await _service.startService();
-      await Future.delayed(const Duration(milliseconds: 300));
+      await Future.delayed(const Duration(milliseconds: 350));
     }
     _service.invoke('startMonitoring', {
       'destName': destinationName,
@@ -64,31 +67,41 @@ class BackgroundTrackingService {
     });
   }
 
+  static void acknowledgeUiAlarm() {
+    if (kIsWeb) return;
+    _service.invoke('ackAlarm');
+  }
+
   static void snoozeAlarm() {
+    if (kIsWeb) return;
     _service.invoke('snoozeMonitoring');
   }
 
   static void stopAlarmOnly() {
+    if (kIsWeb) return;
     _service.invoke('stopAlarmOnly');
   }
 
   static void pauseTracking() {
+    if (kIsWeb) return;
     _service.invoke('pauseMonitoring');
   }
 
   static void resumeTracking() {
+    if (kIsWeb) return;
     _service.invoke('resumeMonitoring');
   }
 
   static void stopTracking() {
+    if (kIsWeb) return;
     _service.invoke('stopMonitoring');
   }
 
   static Stream<Map<String, dynamic>?> get onLocationUpdate =>
-      _service.on('locationUpdate');
+      kIsWeb ? const Stream.empty() : _service.on('locationUpdate');
 
   static Stream<Map<String, dynamic>?> get onAlarmTriggered =>
-      _service.on('alarmTriggered');
+      kIsWeb ? const Stream.empty() : _service.on('alarmTriggered');
 }
 
 @pragma('vm:entry-point')
@@ -99,102 +112,131 @@ void onStart(ServiceInstance service) async {
   double? destLat;
   double? destLon;
   int radiusMeters = 500;
-  String toneId = 'beacon_pulse';
+  String toneId = AppConstants.defaultToneId;
   bool soundEnabled = true;
   bool vibrationEnabled = true;
-  double volume = 0.85;
+  double volume = 0.9;
   bool voiceAnnouncementEnabled = true;
   int snoozeMinutes = 2;
   int consecutiveInside = 0;
   bool paused = false;
   bool triggered = false;
+  bool uiAcknowledged = false;
   StreamSubscription<Position>? positionSub;
   Timer? snoozeTimer;
+  Timer? uiAckTimer;
 
   Future<void> triggerServiceAlarm(String distanceLabel) async {
     if (triggered) return;
     triggered = true;
+    uiAcknowledged = false;
+
     await NotificationService.instance.showAlarmNotification(
       destinationName: destName,
       distanceLabel: distanceLabel,
     );
-    await AlarmService.instance.startAlarm(
-      toneId: toneId,
-      soundEnabled: soundEnabled,
-      vibrationEnabled: vibrationEnabled,
-      volume: volume,
-      voiceAnnouncementEnabled: voiceAnnouncementEnabled,
-      destinationName: destName,
-    );
+    service.invoke('alarmTriggered', {
+      'distanceLabel': distanceLabel,
+    });
+
+    uiAckTimer?.cancel();
+    uiAckTimer = Timer(const Duration(milliseconds: 600), () async {
+      if (!uiAcknowledged && triggered) {
+        await AlarmService.instance.startAlarm(
+          toneId: toneId,
+          soundEnabled: soundEnabled,
+          vibrationEnabled: vibrationEnabled,
+          volume: volume,
+          voiceAnnouncementEnabled: voiceAnnouncementEnabled,
+          destinationName: destName,
+        );
+      }
+    });
   }
 
   void startStream() {
     positionSub?.cancel();
     positionSub = Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
+      locationSettings: AndroidSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 10,
+        distanceFilter: 5,
+        intervalDuration: const Duration(seconds: 3),
       ),
-    ).listen((pos) async {
-      if (paused || destLat == null || destLon == null) return;
+    ).listen(
+      (pos) async {
+        if (paused || destLat == null || destLon == null) return;
+        if (!DistanceService.isValidCoordinate(pos.latitude, pos.longitude) ||
+            !DistanceService.isValidCoordinate(destLat!, destLon!)) {
+          return;
+        }
 
-      final eval = DistanceService.evaluate(
-        currentLat: pos.latitude,
-        currentLon: pos.longitude,
-        accuracyMeters: pos.accuracy,
-        destLat: destLat!,
-        destLon: destLon!,
-        alarmRadiusMeters: radiusMeters,
-        previousConsecutiveInside: consecutiveInside,
-      );
-      consecutiveInside = eval.consecutiveInsideCount;
+        final eval = DistanceService.evaluate(
+          currentLat: pos.latitude,
+          currentLon: pos.longitude,
+          accuracyMeters: pos.accuracy,
+          destLat: destLat!,
+          destLon: destLon!,
+          alarmRadiusMeters: radiusMeters,
+          previousConsecutiveInside: consecutiveInside,
+        );
+        consecutiveInside = eval.consecutiveInsideCount;
 
-      final formattedDist = DistanceFormatter.formatMeters(eval.distanceMeters);
-      final radiusLabel = DistanceFormatter.formatMeters(radiusMeters.toDouble());
-      if (service is AndroidServiceInstance) {
-        if (await service.isForegroundService()) {
-          final speedMps = pos.speed;
-          String title;
-          String content;
-          if (!eval.accuracyAccepted) {
-            title = 'Heading to $destName';
-            content = 'Weak GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
-          } else if (speedMps >= 1.0) {
-            final etaMins = ((eval.distanceMeters / speedMps) / 60.0).ceil().clamp(1, 999);
-            final etaClock = DistanceFormatter.formatEtaClock(
-              DateTime.now().add(Duration(minutes: etaMins)),
+        final formattedDist = DistanceFormatter.formatMeters(eval.distanceMeters);
+        final radiusLabel = DistanceFormatter.formatMeters(radiusMeters.toDouble());
+        if (service is AndroidServiceInstance) {
+          if (await service.isForegroundService()) {
+            final speedMps = pos.speed;
+            String title;
+            String content;
+            if (!eval.accuracyAccepted) {
+              title = 'Heading to $destName';
+              content = 'Weak GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
+            } else if (speedMps >= 1.0) {
+              final etaMins = ((eval.distanceMeters / speedMps) / 60.0).ceil().clamp(1, 999);
+              final etaClock = DistanceFormatter.formatEtaClock(
+                DateTime.now().add(Duration(minutes: etaMins)),
+              );
+              title = '$formattedDist • ${DistanceFormatter.formatDurationMinutes(etaMins)} to $destName';
+              content = 'ETA $etaClock • Wake alarm at $radiusLabel';
+            } else {
+              title = '$formattedDist to $destName';
+              content = 'Live GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
+            }
+            service.setForegroundNotificationInfo(
+              title: title,
+              content: content,
             );
-            title = '$formattedDist • ${DistanceFormatter.formatDurationMinutes(etaMins)} to $destName';
-            content = 'ETA $etaClock • Wake alarm at $radiusLabel';
-          } else {
-            title = '$formattedDist to $destName';
-            content = 'Live GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
           }
+        }
+
+        service.invoke('locationUpdate', {
+          'lat': pos.latitude,
+          'lon': pos.longitude,
+          'accuracy': pos.accuracy,
+          'speed': pos.speed,
+          'distanceMeters': eval.distanceMeters,
+          'accuracyAccepted': eval.accuracyAccepted,
+        });
+
+        if (eval.shouldTriggerAlarm && !triggered) {
+          await triggerServiceAlarm(formattedDist);
+        }
+      },
+      onError: (_) async {
+        if (service is AndroidServiceInstance && await service.isForegroundService()) {
           service.setForegroundNotificationInfo(
-            title: title,
-            content: content,
+            title: 'Waiting for GPS signal...',
+            content: 'Keep GPS enabled to monitor arrival at $destName',
           );
         }
-      }
-
-      service.invoke('locationUpdate', {
-        'lat': pos.latitude,
-        'lon': pos.longitude,
-        'accuracy': pos.accuracy,
-        'speed': pos.speed,
-        'distanceMeters': eval.distanceMeters,
-        'accuracyAccepted': eval.accuracyAccepted,
-      });
-
-      if (eval.shouldTriggerAlarm && !triggered) {
-        await triggerServiceAlarm(formattedDist);
-        service.invoke('alarmTriggered', {
-          'distanceMeters': eval.distanceMeters,
-          'accuracy': pos.accuracy,
-        });
-      }
-    });
+      },
+    );
   }
+
+  service.on('ackAlarm').listen((_) {
+    uiAcknowledged = true;
+    uiAckTimer?.cancel();
+  });
 
   service.on('startMonitoring').listen((event) async {
     if (event == null) return;
@@ -202,22 +244,26 @@ void onStart(ServiceInstance service) async {
     destLat = (event['destLat'] as num?)?.toDouble();
     destLon = (event['destLon'] as num?)?.toDouble();
     radiusMeters = (event['radiusMeters'] as num?)?.toInt() ?? 500;
-    toneId = (event['toneId'] as String?) ?? 'beacon_pulse';
+    toneId = (event['toneId'] as String?) ?? AppConstants.defaultToneId;
     soundEnabled = (event['soundEnabled'] as bool?) ?? true;
     vibrationEnabled = (event['vibrationEnabled'] as bool?) ?? true;
-    volume = (event['volume'] as num?)?.toDouble() ?? 0.85;
+    volume = (event['volume'] as num?)?.toDouble() ?? 0.9;
     voiceAnnouncementEnabled = (event['voiceAnnouncementEnabled'] as bool?) ?? true;
     snoozeMinutes = (event['snoozeMinutes'] as num?)?.toInt() ?? 2;
     consecutiveInside = 0;
     paused = false;
     triggered = false;
+    uiAcknowledged = false;
     snoozeTimer?.cancel();
     snoozeTimer = null;
+    uiAckTimer?.cancel();
+    uiAckTimer = null;
+
     if (service is AndroidServiceInstance) {
       if (await service.isForegroundService()) {
         service.setForegroundNotificationInfo(
           title: 'Heading to $destName',
-          content: 'Updating live distance & ETA • Wake alarm at ${DistanceFormatter.formatMeters(radiusMeters.toDouble())}',
+          content: 'Monitoring distance • Wake alarm at ${DistanceFormatter.formatMeters(radiusMeters.toDouble())}',
         );
       }
     }
@@ -226,13 +272,11 @@ void onStart(ServiceInstance service) async {
 
   service.on('pauseMonitoring').listen((_) async {
     paused = true;
-    if (service is AndroidServiceInstance) {
-      if (await service.isForegroundService()) {
-        service.setForegroundNotificationInfo(
-          title: 'Arrivio Paused',
-          content: 'Tracking paused for $destName',
-        );
-      }
+    if (service is AndroidServiceInstance && await service.isForegroundService()) {
+      service.setForegroundNotificationInfo(
+        title: 'Arrivio Paused',
+        content: 'Tracking paused for $destName',
+      );
     }
   });
 
@@ -243,29 +287,30 @@ void onStart(ServiceInstance service) async {
   });
 
   service.on('snoozeMonitoring').listen((_) async {
+    uiAckTimer?.cancel();
     await AlarmService.instance.stopAlarm();
     await NotificationService.instance.cancelAlarmNotification();
     triggered = false;
+    uiAcknowledged = false;
     snoozeTimer?.cancel();
     snoozeTimer = Timer(Duration(minutes: snoozeMinutes), () async {
       if (!paused && destLat != null && destLon != null && !triggered) {
         await triggerServiceAlarm(
           DistanceFormatter.formatMeters(radiusMeters.toDouble()),
         );
-        service.invoke('alarmTriggered', {
-          'distanceMeters': radiusMeters.toDouble(),
-          'accuracy': 0.0,
-        });
       }
     });
   });
 
   service.on('stopAlarmOnly').listen((_) async {
+    uiAckTimer?.cancel();
     await AlarmService.instance.stopAlarm();
     await NotificationService.instance.cancelAlarmNotification();
   });
 
   service.on('stopMonitoring').listen((_) async {
+    uiAckTimer?.cancel();
+    uiAckTimer = null;
     snoozeTimer?.cancel();
     snoozeTimer = null;
     final sub = positionSub;

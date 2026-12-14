@@ -38,6 +38,17 @@ class DistanceService {
 
   static double _toRadians(double degrees) => degrees * math.pi / 180.0;
 
+  static bool isValidCoordinate(double lat, double lon) {
+    if (lat.isNaN || lon.isNaN || lat.isInfinite || lon.isInfinite) {
+      return false;
+    }
+    if (lat < -90.0 || lat > 90.0 || lon < -180.0 || lon > 180.0) {
+      return false;
+    }
+    if (lat == 0.0 && lon == 0.0) return false;
+    return true;
+  }
+
   static bool isAccuracyAcceptable(double accuracyMeters) {
     return accuracyMeters >= 0 &&
         accuracyMeters <= AppConstants.maxAcceptableGpsAccuracyMeters;
