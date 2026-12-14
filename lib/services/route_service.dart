@@ -54,6 +54,13 @@ class RouteService {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
 
+    // 1. Primary Indian POI/address search: Mappls (when MAPPLS_REST_API_KEY is configured)
+    if (AppConstants.mapplsRestApiKey.isNotEmpty) {
+      final mapplsResults = await _searchMapplsIndia(trimmed);
+      if (mapplsResults.isNotEmpty) return mapplsResults;
+    }
+
+    // 2. Optional Google Places fallback (when GOOGLE_MAPS_API_KEY is configured)
     if (AppConstants.googleMapsApiKey.isNotEmpty) {
       final googleResults = await _searchGooglePlaces(trimmed);
       if (googleResults.isNotEmpty) return googleResults;
@@ -76,6 +83,50 @@ class RouteService {
       }
     }
     return merged.take(15).toList();
+  }
+
+  Future<List<Destination>> _searchMapplsIndia(String query) async {
+    try {
+      final uri = Uri.https(
+        'atlas.mappls.com',
+        '/api/places/search/json',
+        {
+          'query': query,
+          'region': 'IND',
+        },
+      );
+      final res = await _client.get(
+        uri,
+        headers: {
+          'Authorization': 'Bearer ${AppConstants.mapplsRestApiKey}',
+          'Accept': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 7));
+      if (res.statusCode != 200) return const [];
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final locations = body['suggestedLocations'] as List<dynamic>? ?? const [];
+      final out = <Destination>[];
+      for (final item in locations.take(10)) {
+        final m = item as Map<String, dynamic>;
+        final lat = (m['latitude'] as num?)?.toDouble();
+        final lon = (m['longitude'] as num?)?.toDouble();
+        if (lat == null || lon == null) continue;
+        final name = (m['placeName'] as String?)?.trim() ?? '';
+        if (name.isEmpty) continue;
+        final address = (m['placeAddress'] as String?)?.trim() ?? 'India';
+        out.add(Destination(
+          id: 'mappls_${m['eLoc'] ?? '${lat}_$lon'}',
+          name: name,
+          subtitle: address,
+          latitude: lat,
+          longitude: lon,
+          category: DestinationCategory.transit,
+        ));
+      }
+      return out;
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<List<Destination>> _searchGooglePlaces(String query) async {
