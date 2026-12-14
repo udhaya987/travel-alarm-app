@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../models/journey.dart';
 import '../../services/notification_service.dart';
+import '../../services/route_service.dart';
 import '../../state/app_state.dart';
 import '../alarm/alarm_trigger_screen.dart';
 
@@ -117,20 +118,18 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         final dest = state.selectedDestination;
         final pos = state.currentPosition;
         final route = state.routeEstimate;
-        final directMeters = state.remainingDistanceMeters;
         final roadMeters = state.liveRoadDistanceMeters;
-        final primaryMeters = (route?.isExactRoute == true && roadMeters != null)
-            ? roadMeters
-            : directMeters;
-        final distLabel = primaryMeters != null
-            ? DistanceFormatter.formatMeters(primaryMeters)
-            : '--';
+        final distLabel = state.isCalculatingRoute
+            ? 'Calculating...'
+            : (roadMeters != null
+                ? DistanceFormatter.formatMeters(roadMeters)
+                : 'Unavailable');
         final etaMinutes = state.liveEtaMinutes;
-        final etaDurationLabel = etaMinutes != null
-            ? DistanceFormatter.formatDurationMinutes(etaMinutes)
-            : (state.isRouteOutdated
-                ? 'Outdated'
-                : (route?.isExactRoute == false ? 'Offline' : 'Estimating...'));
+        final etaDurationLabel = state.isCalculatingRoute
+            ? 'Calculating your route...'
+            : (etaMinutes != null
+                ? DistanceFormatter.formatDurationMinutes(etaMinutes)
+                : (state.isRouteOutdated ? 'Outdated' : 'ETA unavailable'));
         final arrival = state.liveEstimatedArrival;
         final arrivalClock = arrival != null
             ? DistanceFormatter.formatEtaClock(arrival)
@@ -161,8 +160,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           });
         }
 
-        final primaryInstruction = route?.primaryInstruction ??
-            (dest != null ? 'Heading to ${dest.name}' : 'Monitoring destination');
+        final primaryInstruction = state.isCalculatingRoute
+            ? 'Calculating your route...'
+            : (route?.primaryInstruction ??
+                (dest != null ? 'Heading to ${dest.name}' : 'Monitoring destination'));
         final nextInstruction = route?.nextInstruction;
 
         return PopScope(
@@ -322,9 +323,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                     Text(
                                       state.gpsSignalLost
                                           ? 'GPS signal lost • Reconnecting...'
-                                          : (state.isOnline
-                                              ? 'Arrivio • ${route?.sourceLabel ?? 'Live Route'}'
-                                              : 'Offline • Straight-line GPS tracking'),
+                                          : (state.hasRouteError
+                                              ? 'Unable to calculate the road route. Please check your internet connection and try again.'
+                                              : (state.isOnline
+                                                  ? 'Arrivio • ${route?.sourceLabel ?? 'Calculating your route...'}'
+                                                  : 'Internet offline • Road route unavailable')),
                                       style: TextStyle(
                                         color: Colors.white.withValues(alpha: 0.85),
                                         fontSize: 11,
@@ -413,6 +416,17 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                   'Travelling to ${dest.name}. Remaining: $distLabel. Estimated arrival: $arrivalClock.',
                                 );
                               },
+                      ),
+                      const SizedBox(height: 8),
+                      _mapCircleButton(
+                        tooltip: 'Open in Waze',
+                        icon: Icons.directions_car_rounded,
+                        onTap: dest == null
+                            ? null
+                            : () => RouteService.openWazeNavigation(
+                                  destLat: dest.latitude,
+                                  destLon: dest.longitude,
+                                ),
                       ),
                     ],
                   ),
@@ -576,6 +590,27 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                               ),
                             ],
                           ),
+                          if (state.hasRouteError) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Unable to calculate the road route. Please check your internet connection and try again.',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.gpsLost,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => state.refreshRouteEstimate(),
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 14),
                           Row(
                             children: [

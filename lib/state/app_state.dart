@@ -86,10 +86,10 @@ class AppState extends ChangeNotifier {
   int _consecutiveInsideCount = 0;
   DateTime? _lastRouteRefresh;
   Position? _lastRouteOrigin;
-  double? _straightLineAtLastRoute;
   double? _routeMatchedRemainingMeters;
   double? _smoothedSpeedMps;
   bool _isOffRoute = false;
+  bool _isCalculatingRoute = false;
   Timer? _snoozeTimer;
   Timer? _backgroundUpdateTimer;
   String? _notifiedUpdateVersion;
@@ -110,6 +110,8 @@ class AppState extends ChangeNotifier {
   StreamSubscription<Map<String, dynamic>?>? _bgAlarmSub;
 
   bool get isOffRoute => _isOffRoute;
+  bool get isCalculatingRoute => _isCalculatingRoute;
+  bool get hasRouteError => _routeEstimate?.hasError == true;
 
   bool get isSpeedLowAccuracy {
     final pos = _currentPosition;
@@ -150,15 +152,9 @@ class AppState extends ChangeNotifier {
 
   double? get liveRoadDistanceMeters {
     final route = _routeEstimate;
-    final straightNow = _remainingDistanceMeters;
-    if (route == null || !route.isExactRoute) return straightNow;
+    if (route == null || !route.isExactRoute) return null;
     if (_routeMatchedRemainingMeters != null) {
       return _routeMatchedRemainingMeters;
-    }
-    final straightAtFetch = _straightLineAtLastRoute;
-    if (straightNow != null && straightAtFetch != null) {
-      final delta = straightAtFetch - straightNow;
-      return (route.distanceMeters - delta).clamp(0.0, route.distanceMeters * 1.5);
     }
     return route.distanceMeters;
   }
@@ -389,7 +385,6 @@ class AppState extends ChangeNotifier {
     _selectedDestination = destination;
     _routeEstimate = null;
     _lastRouteRefresh = null;
-    _straightLineAtLastRoute = null;
     _routeMatchedRemainingMeters = null;
     _isOffRoute = false;
     _initialRoadDistanceMeters = null;
@@ -436,6 +431,8 @@ class AppState extends ChangeNotifier {
     final pos = _currentPosition;
     final dest = _selectedDestination;
     if (pos == null || dest == null) return;
+    _isCalculatingRoute = true;
+    notifyListeners();
     final straightNow = DistanceService.haversineMeters(
       pos.latitude,
       pos.longitude,
@@ -450,9 +447,9 @@ class AppState extends ChangeNotifier {
       recentSpeedMps: _smoothedSpeedMps ?? pos.speed,
       transportMode: _settings.transportModeEnum,
     );
+    _isCalculatingRoute = false;
     _lastRouteRefresh = DateTime.now();
     _lastRouteOrigin = pos;
-    _straightLineAtLastRoute = straightNow;
     if (_routeEstimate != null &&
         _routeEstimate!.isExactRoute &&
         _routeEstimate!.polylinePoints.length >= 2) {

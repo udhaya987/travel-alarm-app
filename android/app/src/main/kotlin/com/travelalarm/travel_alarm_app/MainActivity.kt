@@ -2,6 +2,7 @@ package com.travelalarm.travel_alarm_app
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -109,6 +110,24 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                         val pending = pendingExitRequest
                         pendingExitRequest = false
                         result.success(pending)
+                    }
+                    "openWazeNavigation" -> {
+                        val lat = call.argument<Double>("lat")
+                        val lon = call.argument<Double>("lon")
+                        if (lat != null && lon != null) {
+                            val wazeUri = Uri.parse("https://waze.com/ul?ll=$lat,$lon&navigate=yes")
+                            val intent = Intent(Intent.ACTION_VIEW, wazeUri).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            try {
+                                startActivity(intent)
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        } else {
+                            result.success(false)
+                        }
                     }
                     else -> result.notImplemented()
                 }

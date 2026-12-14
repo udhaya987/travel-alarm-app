@@ -1,30 +1,27 @@
 import '../core/constants/app_constants.dart';
 
 enum TravelTransportMode {
-  bus('bus', 'Bus', 'DRIVE', 'driving', 1.65),
-  car('car', 'Car', 'DRIVE', 'driving', 1.35),
-  train('train', 'Train', 'TRANSIT', 'driving', 1.15),
-  twoWheeler('two_wheeler', 'Bike', 'TWO_WHEELER', 'driving', 1.20),
-  walk('walk', 'Walk', 'WALK', 'foot', 1.0);
+  car('car', 'Car', 'DRIVE', 'driving', 'car'),
+  twoWheeler('two_wheeler', 'Bike / Motorcycle', 'TWO_WHEELER', 'biking', 'scooter');
 
   const TravelTransportMode(
     this.key,
     this.label,
     this.googleTravelMode,
-    this.osrmProfile,
-    this.osrmTrafficFactor,
+    this.mapplsProfile,
+    this.hereTransportMode,
   );
 
   final String key;
   final String label;
   final String googleTravelMode;
-  final String osrmProfile;
-  final double osrmTrafficFactor;
+  final String mapplsProfile;
+  final String hereTransportMode;
 
   static TravelTransportMode fromKey(String? key) {
     return TravelTransportMode.values.firstWhere(
       (m) => m.key == key,
-      orElse: () => TravelTransportMode.bus,
+      orElse: () => TravelTransportMode.car,
     );
   }
 }
@@ -43,7 +40,7 @@ class AlarmSettings {
     this.updateManifestUrl = AppConstants.defaultUpdateManifestUrl,
     this.fontScale = 1.0,
     this.themeColorKey = 'cyan',
-    this.transportMode = 'bus',
+    this.transportMode = 'car',
   });
 
   final int alarmDistanceMeters;
@@ -127,6 +124,6 @@ class AlarmSettings {
             (json['updateManifestUrl'] as String?) ?? AppConstants.defaultUpdateManifestUrl,
         fontScale: ((json['fontScale'] as num?)?.toDouble() ?? 1.0).clamp(0.85, 1.35),
         themeColorKey: (json['themeColorKey'] as String?) ?? 'cyan',
-        transportMode: (json['transportMode'] as String?) ?? 'bus',
+        transportMode: TravelTransportMode.fromKey(json['transportMode'] as String?).key,
       );
 }

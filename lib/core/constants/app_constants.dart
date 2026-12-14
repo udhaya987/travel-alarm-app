@@ -15,6 +15,16 @@ class AppConstants {
     defaultValue: '',
   );
 
+  static const String mapplsRestApiKey = String.fromEnvironment(
+    'MAPPLS_REST_API_KEY',
+    defaultValue: '',
+  );
+
+  static const String hereApiKey = String.fromEnvironment(
+    'HERE_API_KEY',
+    defaultValue: '',
+  );
+
   static const List<int> distancePresetsMeters = [100, 250, 500, 750, 1000, 2000];
   static const int minCustomDistanceMeters = 50;
   static const int maxCustomDistanceMeters = 5000;

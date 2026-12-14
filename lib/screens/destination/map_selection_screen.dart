@@ -41,7 +41,8 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
   }
 
   Future<void> _fetchPreviewRoute(Destination dest) async {
-    final pos = context.read<AppState>().currentPosition;
+    final appState = context.read<AppState>();
+    final pos = appState.currentPosition;
     if (pos == null) return;
     final est = await _routeService.estimateRoute(
       originLat: pos.latitude,
@@ -49,6 +50,7 @@ class _MapSelectionScreenState extends State<MapSelectionScreen> {
       destLat: dest.latitude,
       destLon: dest.longitude,
       recentSpeedMps: pos.speed,
+      transportMode: appState.settings.transportModeEnum,
     );
     if (mounted && _pendingDest?.id == dest.id) {
       setState(() => _previewRoute = est);

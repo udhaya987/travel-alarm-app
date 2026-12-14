@@ -1,10 +1,11 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import '../core/constants/app_constants.dart';
 import '../models/alarm_settings.dart';
 import '../models/destination.dart';
-import 'distance_service.dart';
 
 class RouteEstimate {
   const RouteEstimate({
@@ -18,6 +19,8 @@ class RouteEstimate {
     this.maneuverType,
     this.maneuverModifier,
     this.fetchedAt,
+    this.hasTrafficData = false,
+    this.hasError = false,
   });
 
   final double distanceMeters;
@@ -30,6 +33,8 @@ class RouteEstimate {
   final String? maneuverType;
   final String? maneuverModifier;
   final DateTime? fetchedAt;
+  final bool hasTrafficData;
+  final bool hasError;
 
   int? get etaMinutes => durationSeconds == null
       ? null
@@ -238,14 +243,74 @@ class RouteService {
     }
   }
 
+  static const MethodChannel _navChannel =
+      MethodChannel('com.travelalarm.travel_alarm_app/navigation_notification');
+
+  static Future<bool> openWazeNavigation({
+    required double destLat,
+    required double destLon,
+  }) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+    try {
+      final ok = await _navChannel.invokeMethod<bool>('openWazeNavigation', {
+        'lat': destLat,
+        'lon': destLon,
+      });
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool isValidRoute(RouteEstimate? route) {
+    if (route == null || !route.isExactRoute) return false;
+    if (route.distanceMeters <= 0 ||
+        route.distanceMeters.isNaN ||
+        route.distanceMeters.isInfinite) {
+      return false;
+    }
+    if (route.durationSeconds == null || route.durationSeconds! <= 0) {
+      return false;
+    }
+    if (route.polylinePoints.length < 2) return false;
+    return true;
+  }
+
   Future<RouteEstimate> estimateRoute({
     required double originLat,
     required double originLon,
     required double destLat,
     required double destLon,
     required double recentSpeedMps,
-    TravelTransportMode transportMode = TravelTransportMode.bus,
+    TravelTransportMode transportMode = TravelTransportMode.car,
   }) async {
+    // 1. Primary Indian routing provider: Mappls (when MAPPLS_REST_API_KEY is configured)
+    if (AppConstants.mapplsRestApiKey.isNotEmpty) {
+      final mapplsRoute = await _fetchMapplsRoute(
+        originLat,
+        originLon,
+        destLat,
+        destLon,
+        transportMode: transportMode,
+      );
+      if (isValidRoute(mapplsRoute)) return mapplsRoute!;
+    }
+
+    // 2. Secondary routing provider with traffic & Car/Scooter support: HERE
+    if (AppConstants.hereApiKey.isNotEmpty) {
+      final hereRoute = await _fetchHereRoute(
+        originLat,
+        originLon,
+        destLat,
+        destLon,
+        transportMode: transportMode,
+      );
+      if (isValidRoute(hereRoute)) return hereRoute!;
+    }
+
+    // 3. Google Routes API (when GOOGLE_MAPS_API_KEY is configured)
     if (AppConstants.googleMapsApiKey.isNotEmpty) {
       final googleRoute = await _fetchGoogleRoutes(
         originLat,
@@ -254,9 +319,10 @@ class RouteService {
         destLon,
         transportMode: transportMode,
       );
-      if (googleRoute != null) return googleRoute;
+      if (isValidRoute(googleRoute)) return googleRoute!;
     }
 
+    // 4. Open-source OSRM road-network fallback (no live traffic; driving road network)
     final osrmRoute = await _fetchOsrmRoute(
       originLat,
       originLon,
@@ -264,26 +330,123 @@ class RouteService {
       destLon,
       transportMode: transportMode,
     );
-    if (osrmRoute != null) return osrmRoute;
+    if (isValidRoute(osrmRoute)) return osrmRoute!;
 
-    // Honest approximate fallback based on live observed speed only
-    final straightMeters = DistanceService.haversineMeters(originLat, originLon, destLat, destLon);
-    final int? approxSeconds = recentSpeedMps >= 1.0
-        ? (straightMeters / recentSpeedMps).round()
-        : null;
-
+    // Never return a fake straight-line route or straight-line distance as road distance
     return RouteEstimate(
-      distanceMeters: straightMeters,
-      durationSeconds: approxSeconds,
+      distanceMeters: 0,
+      durationSeconds: null,
       isExactRoute: false,
-      sourceLabel: approxSeconds == null
-          ? 'Offline GPS distance (stationary)'
-          : 'Approximate ETA from current speed',
-      polylinePoints: [
-        LatLng(originLat, originLon),
-        LatLng(destLat, destLon),
-      ],
+      hasError: true,
+      sourceLabel:
+          'Unable to calculate the road route. Please check your internet connection and try again.',
+      polylinePoints: const [],
+      fetchedAt: DateTime.now(),
     );
+  }
+
+  Future<RouteEstimate?> _fetchMapplsRoute(
+    double originLat,
+    double originLon,
+    double destLat,
+    double destLon, {
+    TravelTransportMode transportMode = TravelTransportMode.car,
+  }) async {
+    try {
+      final profile = transportMode.mapplsProfile;
+      final key = AppConstants.mapplsRestApiKey;
+      final uri = Uri.parse(
+        'https://apis.mappls.com/advancedmaps/v1/$key/route_adv/$profile/$originLon,$originLat;$destLon,$destLat?overview=full&geometries=polyline&steps=true',
+      );
+      final res = await _client.get(uri).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return null;
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final routes = body['routes'] as List<dynamic>? ?? const [];
+      if (routes.isEmpty) return null;
+      final route = routes.first as Map<String, dynamic>;
+      final dist = (route['distance'] as num?)?.toDouble() ?? 0;
+      final dur = (route['duration'] as num?)?.round();
+      final geom = route['geometry'] as String?;
+      final pts = geom != null ? _decodePolyline(geom) : const <LatLng>[];
+      String? primaryInstr;
+      String? nextInstr;
+      final legs = route['legs'] as List<dynamic>? ?? const [];
+      if (legs.isNotEmpty) {
+        final steps = (legs.first as Map<String, dynamic>)['steps'] as List<dynamic>? ?? const [];
+        if (steps.isNotEmpty) {
+          primaryInstr = _formatOsrmStep(steps[0] as Map<String, dynamic>);
+          if (steps.length > 1) {
+            nextInstr = _formatOsrmStep(steps[1] as Map<String, dynamic>);
+          }
+        }
+      }
+      return RouteEstimate(
+        distanceMeters: dist,
+        durationSeconds: dur,
+        isExactRoute: true,
+        hasTrafficData: true,
+        sourceLabel: 'Mappls Road Route (${transportMode.label})',
+        polylinePoints: pts,
+        primaryInstruction: primaryInstr,
+        nextInstruction: nextInstr,
+        fetchedAt: DateTime.now(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<RouteEstimate?> _fetchHereRoute(
+    double originLat,
+    double originLon,
+    double destLat,
+    double destLon, {
+    TravelTransportMode transportMode = TravelTransportMode.car,
+  }) async {
+    try {
+      final uri = Uri.https('router.hereapi.com', '/v8/routes', {
+        'transportMode': transportMode.hereTransportMode,
+        'origin': '$originLat,$originLon',
+        'destination': '$destLat,$destLon',
+        'return': 'polyline,summary,actions,instructions',
+        'apiKey': AppConstants.hereApiKey,
+      });
+      final res = await _client.get(uri).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return null;
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final routes = body['routes'] as List<dynamic>? ?? const [];
+      if (routes.isEmpty) return null;
+      final sections = (routes.first as Map<String, dynamic>)['sections'] as List<dynamic>? ?? const [];
+      if (sections.isEmpty) return null;
+      final sec = sections.first as Map<String, dynamic>;
+      final summary = sec['summary'] as Map<String, dynamic>? ?? const {};
+      final dist = (summary['length'] as num?)?.toDouble() ?? 0;
+      final dur = (summary['duration'] as num?)?.round();
+      final encoded = sec['polyline'] as String?;
+      final pts = encoded != null ? _decodeHereFlexiblePolyline(encoded) : const <LatLng>[];
+      final actions = sec['actions'] as List<dynamic>? ?? const [];
+      String? primaryInstr;
+      String? nextInstr;
+      if (actions.isNotEmpty) {
+        primaryInstr = (actions[0] as Map<String, dynamic>)['instruction'] as String?;
+        if (actions.length > 1) {
+          nextInstr = (actions[1] as Map<String, dynamic>)['instruction'] as String?;
+        }
+      }
+      return RouteEstimate(
+        distanceMeters: dist,
+        durationSeconds: dur,
+        isExactRoute: true,
+        hasTrafficData: true,
+        sourceLabel: 'HERE Live Traffic (${transportMode.label})',
+        polylinePoints: pts,
+        primaryInstruction: primaryInstr,
+        nextInstruction: nextInstr,
+        fetchedAt: DateTime.now(),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<RouteEstimate?> _fetchGoogleRoutes(
@@ -291,7 +454,7 @@ class RouteService {
     double originLon,
     double destLat,
     double destLon, {
-    TravelTransportMode transportMode = TravelTransportMode.bus,
+    TravelTransportMode transportMode = TravelTransportMode.car,
   }) async {
     try {
       final uri = Uri.https('routes.googleapis.com', '/directions/v2:computeRoutes');
@@ -360,7 +523,8 @@ class RouteService {
         distanceMeters: dist,
         durationSeconds: seconds,
         isExactRoute: true,
-        sourceLabel: 'Google Routes (Live Traffic)',
+        hasTrafficData: true,
+        sourceLabel: 'Google Routes (Live Traffic • ${transportMode.label})',
         polylinePoints: encoded != null ? _decodePolyline(encoded) : const [],
         primaryInstruction: (primaryInstr?.isNotEmpty == true) ? primaryInstr : null,
         nextInstruction: (nextInstr?.isNotEmpty == true) ? nextInstr : null,
@@ -378,12 +542,11 @@ class RouteService {
     double originLon,
     double destLat,
     double destLon, {
-    TravelTransportMode transportMode = TravelTransportMode.bus,
+    TravelTransportMode transportMode = TravelTransportMode.car,
   }) async {
     try {
-      final profile = transportMode.osrmProfile;
       final uri = Uri.parse(
-        'https://router.project-osrm.org/route/v1/$profile/$originLon,$originLat;$destLon,$destLat?overview=full&geometries=geojson&steps=true',
+        'https://router.project-osrm.org/route/v1/driving/$originLon,$originLat;$destLon,$destLat?overview=full&geometries=geojson&steps=true',
       );
       final res = await _client.get(uri).timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
@@ -392,8 +555,7 @@ class RouteService {
       if (routes.isEmpty) return null;
       final route = routes.first as Map<String, dynamic>;
       final dist = (route['distance'] as num).toDouble();
-      final rawDur = (route['duration'] as num).toDouble();
-      final adjustedDur = (rawDur * transportMode.osrmTrafficFactor).round();
+      final dur = (route['duration'] as num).round();
       final coords = ((route['geometry'] as Map<String, dynamic>)['coordinates'] as List<dynamic>)
           .map((c) {
         final pair = c as List<dynamic>;
@@ -421,9 +583,12 @@ class RouteService {
 
       return RouteEstimate(
         distanceMeters: dist,
-        durationSeconds: adjustedDur,
+        durationSeconds: dur,
         isExactRoute: true,
-        sourceLabel: 'Estimated Route (${transportMode.label})',
+        hasTrafficData: false,
+        sourceLabel: transportMode == TravelTransportMode.twoWheeler
+            ? 'Road Route (OSRM driving network • No Live Traffic)'
+            : 'Road Route (OSRM • No Live Traffic)',
         polylinePoints: coords,
         primaryInstruction: primaryInstr,
         nextInstruction: nextInstr,
@@ -491,6 +656,55 @@ class RouteService {
       lng += dlng;
 
       points.add(LatLng(lat / 1e5, lng / 1e5));
+    }
+    return points;
+  }
+
+  List<LatLng> _decodeHereFlexiblePolyline(String encoded) {
+    const decodingTable =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    int index = 0;
+
+    int decodeUnsigned() {
+      int result = 0;
+      int shift = 0;
+      while (index < encoded.length) {
+        final v = decodingTable.indexOf(encoded[index++]);
+        if (v < 0) break;
+        result |= (v & 0x1f) << shift;
+        if ((v & 0x20) == 0) break;
+        shift += 5;
+      }
+      return result;
+    }
+
+    int decodeSigned() {
+      final v = decodeUnsigned();
+      return (v & 1) != 0 ? ~(v >> 1) : (v >> 1);
+    }
+
+    if (encoded.isEmpty) return const [];
+    decodeUnsigned(); // version
+    final header = decodeUnsigned();
+    final precision = header & 0x0f;
+    final thirdDim = (header >> 4) & 0x07;
+    final thirdDimPrecision = (header >> 7) & 0x0f;
+    double factor = 1.0;
+    for (int i = 0; i < precision; i++) {
+      factor *= 10.0;
+    }
+
+    final points = <LatLng>[];
+    int lat = 0;
+    int lon = 0;
+    while (index < encoded.length) {
+      lat += decodeSigned();
+      lon += decodeSigned();
+      if (thirdDim != 0 && index < encoded.length) {
+        decodeSigned();
+        if (thirdDimPrecision < 0) break;
+      }
+      points.add(LatLng(lat / factor, lon / factor));
     }
     return points;
   }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../models/alarm_settings.dart';
+import '../../services/route_service.dart';
 import '../../state/app_state.dart';
 import '../../widgets/custom_buttons.dart';
 import '../destination/alarm_distance_screen.dart';
@@ -20,12 +21,12 @@ class JourneyConfirmationScreen extends StatelessWidget {
         final pos = state.currentPosition;
         final route = state.routeEstimate;
 
-        final roadMeters = state.liveRoadDistanceMeters ?? state.remainingDistanceMeters;
+        final roadMeters = state.liveRoadDistanceMeters;
         final directMeters = state.remainingDistanceMeters;
         final etaMinutes = state.liveEtaMinutes;
         final etaDuration = etaMinutes != null
             ? DistanceFormatter.formatDurationMinutes(etaMinutes)
-            : 'Calculating...';
+            : (state.hasRouteError ? 'Unavailable' : 'Calculating...');
         final arrival = state.liveEstimatedArrival;
         final etaClock = arrival != null
             ? DistanceFormatter.formatEtaClock(arrival)
@@ -120,7 +121,9 @@ class JourneyConfirmationScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      route?.sourceLabel ?? 'Route Summary',
+                      state.isCalculatingRoute && route == null
+                          ? 'Calculating your route...'
+                          : (route?.sourceLabel ?? 'Route Summary'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -128,26 +131,45 @@ class JourneyConfirmationScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _metricBox(
-                            route?.isExactRoute == true ? 'Road Dist' : 'Direct Dist',
-                            roadMeters != null
-                                ? DistanceFormatter.formatMeters(roadMeters)
-                                : '--',
-                          ),
-                        ),
-                        Expanded(child: _metricBox('Est. Time', etaDuration)),
-                        Expanded(child: _metricBox('Arrival', etaClock)),
-                      ],
-                    ),
-                    if (route?.isExactRoute == true && directMeters != null) ...[
-                      const SizedBox(height: 8),
+                    if (state.hasRouteError) ...[
                       Text(
-                        'Straight-line (geofence) distance: ${DistanceFormatter.formatMeters(directMeters)}',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        'Unable to calculate the road route. Please check your internet connection and try again.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.gpsLost,
+                        ),
                       ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => state.refreshRouteEstimate(),
+                        icon: const Icon(Icons.refresh_rounded, size: 16),
+                        label: const Text('Retry Route'),
+                      ),
+                    ] else ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _metricBox(
+                              'Road Dist',
+                              roadMeters != null
+                                  ? DistanceFormatter.formatMeters(roadMeters)
+                                  : (state.isCalculatingRoute
+                                      ? 'Calculating...'
+                                      : '--'),
+                            ),
+                          ),
+                          Expanded(child: _metricBox('Est. Time', etaDuration)),
+                          Expanded(child: _metricBox('Arrival', etaClock)),
+                        ],
+                      ),
+                      if (route?.isExactRoute == true && directMeters != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Straight-line (geofence) distance: ${DistanceFormatter.formatMeters(directMeters)}',
+                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        ),
+                      ],
                     ],
                   ],
                 ),
@@ -176,6 +198,35 @@ class JourneyConfirmationScreen extends StatelessWidget {
                         );
                       },
               ),
+              if (dest != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final opened = await RouteService.openWazeNavigation(
+                        destLat: dest.latitude,
+                        destLon: dest.longitude,
+                      );
+                      if (!opened && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Could not open Waze navigation.'),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.directions_rounded),
+                    label: const Text('Open in Waze'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         );
