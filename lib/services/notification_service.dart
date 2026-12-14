@@ -80,6 +80,39 @@ class NotificationService {
     );
   }
 
+  Future<void> showOngoingNavigationNotification({
+    required String title,
+    required String body,
+    required int progressPercent,
+  }) async {
+    await initialize();
+    final androidDetails = AndroidNotificationDetails(
+      trackingChannelId,
+      'Live Journey Tracking',
+      channelDescription: 'Keeps GPS destination tracking active in the background.',
+      importance: Importance.low,
+      priority: Priority.low,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      showProgress: true,
+      maxProgress: 100,
+      progress: progressPercent.clamp(0, 100),
+      category: AndroidNotificationCategory.navigation,
+      visibility: NotificationVisibility.public,
+    );
+    await _plugin.show(
+      trackingNotificationId,
+      title,
+      body,
+      NotificationDetails(android: androidDetails),
+    );
+  }
+
+  Future<void> cancelTrackingNotification() async {
+    await _plugin.cancel(trackingNotificationId);
+  }
+
   Future<void> cancelAlarmNotification() async {
     await _plugin.cancel(alarmNotificationId);
   }

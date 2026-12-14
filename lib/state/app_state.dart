@@ -356,6 +356,12 @@ class AppState extends ChangeNotifier {
         _routeEstimate != null &&
         _routeEstimate!.isExactRoute) {
       _initialRoadDistanceMeters ??= _routeEstimate!.distanceMeters;
+      BackgroundTrackingService.updateNavigationInfo(
+        instruction: _routeEstimate!.primaryInstruction,
+        progressPercent: (journeyProgress * 100).round().clamp(0, 100),
+        roadDistanceMeters: _routeEstimate!.distanceMeters,
+        etaMinutes: _routeEstimate!.etaMinutes,
+      );
     }
     notifyListeners();
   }
@@ -591,6 +597,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
     try {
       await NotificationService.instance.cancelAlarmNotification();
+      await NotificationService.instance.cancelTrackingNotification();
     } catch (_) {}
 
     if (dest != null && started != null) {

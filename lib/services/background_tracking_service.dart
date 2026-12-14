@@ -67,6 +67,21 @@ class BackgroundTrackingService {
     });
   }
 
+  static void updateNavigationInfo({
+    String? instruction,
+    int? progressPercent,
+    double? roadDistanceMeters,
+    int? etaMinutes,
+  }) {
+    if (kIsWeb) return;
+    _service.invoke('updateNavigationInfo', {
+      'instruction': instruction,
+      'progressPercent': progressPercent,
+      'roadDistanceMeters': roadDistanceMeters,
+      'etaMinutes': etaMinutes,
+    });
+  }
+
   static void acknowledgeUiAlarm() {
     if (kIsWeb) return;
     _service.invoke('ackAlarm');
@@ -112,6 +127,10 @@ void onStart(ServiceInstance service) async {
   double? destLat;
   double? destLon;
   int radiusMeters = 500;
+  String? currentInstruction;
+  int progressPercent = 0;
+  double? initialDistanceMeters;
+  int? latestEtaMinutes;
   String toneId = AppConstants.defaultToneId;
   bool soundEnabled = true;
   bool vibrationEnabled = true;
@@ -183,28 +202,39 @@ void onStart(ServiceInstance service) async {
 
         final formattedDist = DistanceFormatter.formatMeters(eval.distanceMeters);
         final radiusLabel = DistanceFormatter.formatMeters(radiusMeters.toDouble());
+        initialDistanceMeters ??= eval.distanceMeters;
+        if (initialDistanceMeters != null && initialDistanceMeters! > 0) {
+          progressPercent = (((initialDistanceMeters! - eval.distanceMeters) /
+                      initialDistanceMeters!) *
+                  100)
+              .round()
+              .clamp(0, 100);
+        }
+
         if (service is AndroidServiceInstance) {
           if (await service.isForegroundService()) {
             final speedMps = pos.speed;
             String title;
             String content;
             if (!eval.accuracyAccepted) {
-              title = 'Heading to $destName';
+              title = currentInstruction ?? 'Heading to $destName';
               content = 'Weak GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
-            } else if (speedMps >= 1.0) {
-              final etaMins = ((eval.distanceMeters / speedMps) / 60.0).ceil().clamp(1, 999);
+            } else if (latestEtaMinutes != null || speedMps >= 1.0) {
+              final etaMins = latestEtaMinutes ??
+                  ((eval.distanceMeters / speedMps) / 60.0).ceil().clamp(1, 999);
               final etaClock = DistanceFormatter.formatEtaClock(
                 DateTime.now().add(Duration(minutes: etaMins)),
               );
-              title = '$formattedDist • ${DistanceFormatter.formatDurationMinutes(etaMins)} to $destName';
-              content = 'ETA $etaClock • Wake alarm at $radiusLabel';
+              title = currentInstruction ?? '$formattedDist • ${DistanceFormatter.formatDurationMinutes(etaMins)} to $destName';
+              content = '$destName • $formattedDist • ETA $etaClock';
             } else {
-              title = '$formattedDist to $destName';
-              content = 'Live GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
+              title = currentInstruction ?? '$formattedDist to $destName';
+              content = '$destName • Live GPS (±${pos.accuracy.round()}m) • Wake at $radiusLabel';
             }
-            service.setForegroundNotificationInfo(
+            await NotificationService.instance.showOngoingNavigationNotification(
               title: title,
-              content: content,
+              body: content,
+              progressPercent: progressPercent,
             );
           }
         }
@@ -238,12 +268,32 @@ void onStart(ServiceInstance service) async {
     uiAckTimer?.cancel();
   });
 
+  service.on('updateNavigationInfo').listen((event) {
+    if (event == null) return;
+    final instr = event['instruction'] as String?;
+    if (instr != null && instr.trim().isNotEmpty) {
+      currentInstruction = instr.trim();
+    }
+    final pct = (event['progressPercent'] as num?)?.toInt();
+    if (pct != null) {
+      progressPercent = pct.clamp(0, 100);
+    }
+    final eta = (event['etaMinutes'] as num?)?.toInt();
+    if (eta != null) {
+      latestEtaMinutes = eta;
+    }
+  });
+
   service.on('startMonitoring').listen((event) async {
     if (event == null) return;
     destName = (event['destName'] as String?) ?? 'Destination';
     destLat = (event['destLat'] as num?)?.toDouble();
     destLon = (event['destLon'] as num?)?.toDouble();
     radiusMeters = (event['radiusMeters'] as num?)?.toInt() ?? 500;
+    currentInstruction = null;
+    progressPercent = 0;
+    initialDistanceMeters = null;
+    latestEtaMinutes = null;
     toneId = (event['toneId'] as String?) ?? AppConstants.defaultToneId;
     soundEnabled = (event['soundEnabled'] as bool?) ?? true;
     vibrationEnabled = (event['vibrationEnabled'] as bool?) ?? true;
@@ -321,6 +371,7 @@ void onStart(ServiceInstance service) async {
     try {
       await AlarmService.instance.stopAlarm();
       await NotificationService.instance.cancelAlarmNotification();
+      await NotificationService.instance.cancelTrackingNotification();
     } catch (_) {}
     await service.stopSelf();
   });

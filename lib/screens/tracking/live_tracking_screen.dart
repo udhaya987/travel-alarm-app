@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -8,7 +7,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../models/journey.dart';
 import '../../state/app_state.dart';
-import '../../widgets/journey_progress.dart';
 import '../alarm/alarm_trigger_screen.dart';
 
 class LiveTrackingScreen extends StatefulWidget {
@@ -19,7 +17,57 @@ class LiveTrackingScreen extends StatefulWidget {
 }
 
 class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
+  final MapController _mapController = MapController();
   bool _navigatedToAlarm = false;
+  bool _autoFollow = true;
+  double _currentZoom = 14.5;
+  LatLng? _lastCenteredPos;
+
+  IconData _maneuverIcon(String? type, String? modifier) {
+    final m = (modifier ?? '').toLowerCase();
+    final t = (type ?? '').toLowerCase();
+    if (t == 'arrive') return Icons.flag_rounded;
+    if (t.contains('roundabout') || t.contains('rotary')) {
+      return Icons.roundabout_right_rounded;
+    }
+    if (m.contains('left')) {
+      return m.contains('slight') ? Icons.turn_slight_left_rounded : Icons.turn_left_rounded;
+    }
+    if (m.contains('right')) {
+      return m.contains('slight') ? Icons.turn_slight_right_rounded : Icons.turn_right_rounded;
+    }
+    if (m.contains('uturn')) return Icons.u_turn_left_rounded;
+    return Icons.arrow_upward_rounded;
+  }
+
+  Future<void> _confirmStopTracking(BuildContext context, AppState state) async {
+    final shouldStop = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Stop Arrivio Tracking?'),
+        content: const Text(
+          'Are you sure you want to stop tracking your journey? Your destination alarm will no longer be active.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('CANCEL'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.gpsLost),
+            child: const Text('STOP TRACKING'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldStop == true && context.mounted) {
+      state.dismissAndCompleteJourney(arrivedSafely: false);
+      Navigator.of(context).pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,333 +97,513 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             ? DistanceFormatter.formatMeters(primaryMeters)
             : '--';
         final etaMinutes = route?.etaMinutes;
-        final etaLabel = etaMinutes != null
-            ? 'ETA ${DistanceFormatter.formatDurationMinutes(etaMinutes)}'
-            : (route?.sourceLabel ?? 'Estimating...');
+        final etaDurationLabel = etaMinutes != null
+            ? DistanceFormatter.formatDurationMinutes(etaMinutes)
+            : (route?.isExactRoute == false ? 'Offline' : 'Estimating...');
         final arrivalClock = route?.estimatedArrival != null
             ? DistanceFormatter.formatEtaClock(route!.estimatedArrival!)
             : '--:--';
 
-        final isPaused = state.journeyStatus == JourneyStatus.paused;
+        final speedKmh = (pos != null && pos.speed >= 0)
+            ? (pos.speed * 3.6).round()
+            : null;
+
         final isSnoozed = state.journeyStatus == JourneyStatus.snoozed;
         final isCompleted = state.journeyStatus == JourneyStatus.idle;
         final journeyStatusLabel = isCompleted
             ? 'Completed'
-            : (isPaused
-                ? 'Paused'
-                : (isSnoozed ? 'Snoozed (${state.settings.snoozeMinutes}m)' : 'Active'));
-        final locationStatusLabel = state.gpsSignalLost
-            ? 'GPS Signal Lost'
-            : (pos == null
-                ? 'Acquiring GPS...'
-                : (pos.accuracy > 100
-                    ? 'Weak GPS (±${pos.accuracy.round()} m)'
-                    : 'GPS Active'));
+            : (isSnoozed ? 'Snoozed (${state.settings.snoozeMinutes}m)' : 'Active');
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(dest?.name ?? 'Live Tracking'),
-            actions: [
-              IconButton(
-                tooltip: 'Share ETA',
-                icon: const Icon(Icons.share_rounded),
-                onPressed: dest == null
-                    ? null
-                    : () {
-                        Share.share(
-                          'Travelling to ${dest.name}. Remaining: $distLabel. Estimated arrival: $arrivalClock.',
-                        );
-                      },
-              ),
-            ],
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              // Tracking Status & Internet Pill
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: isPaused
-                      ? AppColors.pastelPink.withValues(alpha: 0.5)
-                      : AppColors.lavenderContainer,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: AppColors.lavenderBorder),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        final userLatLng = pos != null ? LatLng(pos.latitude, pos.longitude) : null;
+        final mapCenter = userLatLng ??
+            (dest != null
+                ? LatLng(dest.latitude, dest.longitude)
+                : const LatLng(13.0827, 80.2707));
+
+        if (_autoFollow && userLatLng != null && _lastCenteredPos != userLatLng) {
+          _lastCenteredPos = userLatLng;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _autoFollow) {
+              try {
+                _mapController.move(userLatLng, _currentZoom);
+              } catch (_) {}
+            }
+          });
+        }
+
+        final primaryInstruction = route?.primaryInstruction ??
+            (dest != null ? 'Heading to ${dest.name}' : 'Monitoring destination');
+        final nextInstruction = route?.nextInstruction;
+
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            _confirmStopTracking(context, state);
+          },
+          child: Scaffold(
+            body: Stack(
+              children: [
+                // Full-screen Navigation Map
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: mapCenter,
+                    initialZoom: _currentZoom,
+                    onPositionChanged: (camera, hasGesture) {
+                      _currentZoom = camera.zoom;
+                      if (hasGesture && _autoFollow) {
+                        setState(() => _autoFollow = false);
+                      }
+                    },
+                  ),
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          state.gpsSignalLost
-                              ? Icons.gps_off_rounded
-                              : (isPaused
-                                  ? Icons.pause_circle_filled_rounded
-                                  : (isSnoozed
-                                      ? Icons.snooze_rounded
-                                      : Icons.gps_fixed_rounded)),
-                          size: 16,
-                          color: state.gpsSignalLost
-                              ? AppColors.gpsLost
-                              : (isPaused ? AppColors.gpsFair : AppColors.gpsGood),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Status: $journeyStatusLabel • $locationStatusLabel',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
+                    TileLayer(
+                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.travelalarm.travel_alarm_app',
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: state.isOnline
-                            ? AppColors.gpsGood.withValues(alpha: 0.14)
-                            : AppColors.gpsLost.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
+                    if (route != null && route.polylinePoints.isNotEmpty)
+                      PolylineLayer(
+                        polylines: [
+                          Polyline(
+                            points: route.polylinePoints,
+                            color: const Color(0xFF1D4ED8),
+                            strokeWidth: 8,
+                          ),
+                          Polyline(
+                            points: route.polylinePoints,
+                            color: const Color(0xFF00E5FF),
+                            strokeWidth: 5,
+                          ),
+                        ],
                       ),
-                      child: Text(
-                        state.isOnline ? 'Connected' : 'No Internet',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: state.isOnline ? AppColors.gpsGood : AppColors.gpsLost,
-                        ),
+                    if (dest != null)
+                      CircleLayer(
+                        circles: [
+                          CircleMarker(
+                            point: LatLng(dest.latitude, dest.longitude),
+                            radius: state.settings.alarmDistanceMeters.toDouble(),
+                            useRadiusInMeter: true,
+                            color: AppColors.primary.withValues(alpha: 0.16),
+                            borderColor: AppColors.primary,
+                            borderStrokeWidth: 2,
+                          ),
+                        ],
                       ),
+                    MarkerLayer(
+                      markers: [
+                        if (userLatLng != null)
+                          Marker(
+                            point: userLatLng,
+                            width: 44,
+                            height: 44,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFF1D4ED8),
+                                  width: 3,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x33000000),
+                                    blurRadius: 8,
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.navigation_rounded,
+                                color: Color(0xFF29B6D8),
+                                size: 24,
+                              ),
+                            ),
+                          ),
+                        if (dest != null)
+                          Marker(
+                            point: LatLng(dest.latitude, dest.longitude),
+                            width: 42,
+                            height: 42,
+                            child: Icon(
+                              Icons.location_pin,
+                              color: AppColors.primaryDark,
+                              size: 42,
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              if (!state.isOnline) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.gpsFair.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.gpsFair.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.wifi_off_rounded, size: 18, color: AppColors.gpsFair),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Offline: GPS tracking continues using straight-line distance. Online route ETA unavailable.',
-                          style: TextStyle(fontSize: 11),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => state.checkInternetNow(),
-                        child: const Text('RETRY', style: TextStyle(fontWeight: FontWeight.w800)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
 
-              // Prominent Gauge
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      JourneyProgressGauge(
-                        progress: state.journeyProgress,
-                        distanceLabel: distLabel,
-                        etaLabel: etaLabel,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        route?.isExactRoute == true && directMeters != null
-                            ? '${route!.sourceLabel} • Straight-line: ${DistanceFormatter.formatMeters(directMeters)}'
-                            : (route?.sourceLabel ?? 'Acquiring route...'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // 2x2 Telemetry Grid
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 2.1,
-                children: [
-                  _telemetryTile(
-                    'Arrival Time',
-                    arrivalClock,
-                    Icons.schedule_rounded,
-                  ),
-                  _telemetryTile(
-                    'Wake Radius',
-                    DistanceFormatter.formatMeters(
-                      state.settings.alarmDistanceMeters.toDouble(),
-                    ),
-                    Icons.radar_rounded,
-                  ),
-                  _telemetryTile(
-                    'GPS Accuracy',
-                    pos != null ? '±${pos.accuracy.round()} m' : '--',
-                    Icons.satellite_alt_rounded,
-                  ),
-                  _telemetryTile(
-                    'Speed',
-                    pos != null ? '${(pos.speed * 3.6).round()} km/h' : '--',
-                    Icons.speed_rounded,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // Live OpenStreetMap Card
-              if (dest != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: SizedBox(
-                    height: 200,
-                    child: FlutterMap(
-                      options: MapOptions(
-                        initialCenter: pos != null
-                            ? LatLng(pos.latitude, pos.longitude)
-                            : LatLng(dest.latitude, dest.longitude),
-                        initialZoom: 13,
-                      ),
+                // Top Navigation Instruction Panel
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        TileLayer(
-                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.travelalarm.travel_alarm_app',
-                        ),
-                        if (route != null && route.polylinePoints.isNotEmpty)
-                          PolylineLayer(
-                            polylines: [
-                              Polyline(
-                                points: route.polylinePoints,
-                                color: AppColors.primary,
-                                strokeWidth: 4,
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F4C5C),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x33000000),
+                                blurRadius: 12,
+                                offset: Offset(0, 4),
                               ),
                             ],
                           ),
-                        CircleLayer(
-                          circles: [
-                            CircleMarker(
-                              point: LatLng(dest.latitude, dest.longitude),
-                              radius: state.settings.alarmDistanceMeters.toDouble(),
-                              useRadiusInMeter: true,
-                              color: AppColors.primary.withValues(alpha: 0.18),
-                              borderColor: AppColors.primary,
-                              borderStrokeWidth: 2,
-                            ),
-                          ],
-                        ),
-                        MarkerLayer(
-                          markers: [
-                            if (pos != null)
-                              Marker(
-                                point: LatLng(pos.latitude, pos.longitude),
-                                width: 20,
-                                height: 20,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: AppColors.gpsGood,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2.5),
-                                  ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  _maneuverIcon(route?.maneuverType, route?.maneuverModifier),
+                                  color: Colors.white,
+                                  size: 26,
                                 ),
                               ),
-                            Marker(
-                              point: LatLng(dest.latitude, dest.longitude),
-                              width: 38,
-                              height: 38,
-                              child: Icon(
-                                Icons.location_pin,
-                                color: AppColors.primary,
-                                size: 38,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      primaryInstruction,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      state.gpsSignalLost
+                                          ? 'GPS signal lost • Reconnecting...'
+                                          : (state.isOnline
+                                              ? 'Arrivio • ${route?.sourceLabel ?? 'Live Route'}'
+                                              : 'Offline • Straight-line GPS tracking'),
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.85),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (nextInstruction != null && nextInstruction.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.only(top: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF145E70),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Then: $nextInstruction',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Right-Side Floating Map Controls (Compass, Zoom, Recenter, Share)
+                Positioned(
+                  right: 14,
+                  bottom: 245,
+                  child: Column(
+                    children: [
+                      _mapCircleButton(
+                        tooltip: 'Reset Compass North',
+                        icon: Icons.explore_rounded,
+                        onTap: () => _mapController.rotate(0),
+                      ),
+                      const SizedBox(height: 8),
+                      _mapCircleButton(
+                        tooltip: 'Zoom In',
+                        icon: Icons.add_rounded,
+                        onTap: () {
+                          final next = (_currentZoom + 1).clamp(3.0, 18.0);
+                          _mapController.move(_mapController.camera.center, next);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _mapCircleButton(
+                        tooltip: 'Zoom Out',
+                        icon: Icons.remove_rounded,
+                        onTap: () {
+                          final next = (_currentZoom - 1).clamp(3.0, 18.0);
+                          _mapController.move(_mapController.camera.center, next);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _mapCircleButton(
+                        tooltip: 'Recenter on Current Location',
+                        icon: Icons.my_location_rounded,
+                        highlighted: !_autoFollow,
+                        onTap: () {
+                          setState(() => _autoFollow = true);
+                          if (userLatLng != null) {
+                            _mapController.move(userLatLng, 15.0);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _mapCircleButton(
+                        tooltip: 'Share ETA',
+                        icon: Icons.share_rounded,
+                        onTap: dest == null
+                            ? null
+                            : () {
+                                Share.share(
+                                  'Travelling to ${dest.name}. Remaining: $distLabel. Estimated arrival: $arrivalClock.',
+                                );
+                              },
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Bottom-Left Speed Pill
+                Positioned(
+                  left: 14,
+                  bottom: 245,
+                  child: Container(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.lavenderBorder, width: 1.5),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x22000000),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          speedKmh != null ? '$speedKmh' : '--',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const Text(
+                          'km/h',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
 
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    unawaited(state.dismissAndCompleteJourney(arrivedSafely: false));
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                  },
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.gpsLost, width: 1.5),
-                    shape: const StadiumBorder(),
-                  ),
-                  icon: const Icon(Icons.stop_circle_outlined, color: AppColors.gpsLost),
-                  label: const Text(
-                    'Stop Tracking',
-                    style: TextStyle(
-                      color: AppColors.gpsLost,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                // Bottom Information Panel
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x24000000),
+                          blurRadius: 16,
+                          offset: Offset(0, -4),
+                        ),
+                      ],
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      dest?.name ?? 'Selected Destination',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '$distLabel • $etaDurationLabel • Arrival $arrivalClock',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.primaryDark,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.lavenderContainer,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  journeyStatusLabel,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.primaryDark,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: state.journeyProgress,
+                              minHeight: 6,
+                              backgroundColor: AppColors.lavenderContainer,
+                              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                'Wake Radius: ${DistanceFormatter.formatMeters(state.settings.alarmDistanceMeters.toDouble())}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                'GPS: ${pos != null ? '±${pos.accuracy.round()} m' : 'Acquiring'}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                state.isOnline ? 'Online' : 'Offline',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: state.isOnline
+                                      ? AppColors.gpsGood
+                                      : AppColors.gpsFair,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    setState(() => _autoFollow = true);
+                                    if (userLatLng != null) {
+                                      _mapController.move(userLatLng, 15.0);
+                                    }
+                                  },
+                                  icon: const Icon(Icons.near_me_rounded, size: 18),
+                                  label: const Text('Recenter'),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => _confirmStopTracking(context, state),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.gpsLost,
+                                    side: const BorderSide(color: AppColors.gpsLost),
+                                  ),
+                                  icon: const Icon(Icons.close_rounded, size: 18),
+                                  label: const Text('Exit'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _telemetryTile(String title, String value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.lavenderBorder),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: AppColors.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(title, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+  Widget _mapCircleButton({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback? onTap,
+    bool highlighted = false,
+  }) {
+    return Material(
+      color: highlighted ? AppColors.primary : AppColors.surface,
+      shape: const CircleBorder(),
+      elevation: 3,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        icon: Icon(
+          icon,
+          color: highlighted ? Colors.white : AppColors.textPrimary,
+          size: 22,
+        ),
       ),
     );
   }

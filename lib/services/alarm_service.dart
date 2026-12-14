@@ -5,6 +5,27 @@ import 'package:flutter/services.dart';
 import 'package:vibration/vibration.dart';
 import '../core/constants/app_constants.dart';
 
+class BluetoothAudioStatus {
+  const BluetoothAudioStatus({
+    required this.hasAudioOutput,
+    required this.deviceName,
+    required this.isBleAudio,
+    required this.profileType,
+  });
+
+  final bool hasAudioOutput;
+  final String deviceName;
+  final bool isBleAudio;
+  final String profileType;
+
+  static const none = BluetoothAudioStatus(
+    hasAudioOutput: false,
+    deviceName: '',
+    isBleAudio: false,
+    profileType: 'none',
+  );
+}
+
 class AlarmService {
   AlarmService._() {
     _player.onPlayerComplete.listen((_) {
@@ -20,8 +41,11 @@ class AlarmService {
 
   static const MethodChannel _ttsChannel =
       MethodChannel('com.travelalarm.travel_alarm_app/tts');
+  static const MethodChannel _audioChannel =
+      MethodChannel('com.travelalarm.travel_alarm_app/audio');
 
   final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _btMediaPlayer = AudioPlayer();
   final ValueNotifier<String?> playingToneNotifier = ValueNotifier<String?>(null);
 
   Timer? _vibrationTimer;
@@ -33,6 +57,24 @@ class AlarmService {
 
   bool get isPlaying => _isPlaying;
 
+  Future<BluetoothAudioStatus> getBluetoothAudioStatus() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return BluetoothAudioStatus.none;
+    }
+    try {
+      final raw = await _audioChannel.invokeMapMethod<String, dynamic>('getBluetoothAudioStatus');
+      if (raw == null) return BluetoothAudioStatus.none;
+      return BluetoothAudioStatus(
+        hasAudioOutput: (raw['hasAudioOutput'] as bool?) ?? false,
+        deviceName: (raw['deviceName'] as String?) ?? '',
+        isBleAudio: (raw['isBleAudio'] as bool?) ?? false,
+        profileType: (raw['profileType'] as String?) ?? 'none',
+      );
+    } catch (_) {
+      return BluetoothAudioStatus.none;
+    }
+  }
+
   Future<void> _configureAlarmAudioContext() async {
     try {
       await _player.setAudioContext(
@@ -43,6 +85,17 @@ class AlarmService {
             contentType: AndroidContentType.sonification,
             usageType: AndroidUsageType.alarm,
             audioFocus: AndroidAudioFocus.gainTransient,
+          ),
+        ),
+      );
+      await _btMediaPlayer.setAudioContext(
+        AudioContext(
+          android: const AudioContextAndroid(
+            isSpeakerphoneOn: false,
+            stayAwake: true,
+            contentType: AndroidContentType.sonification,
+            usageType: AndroidUsageType.media,
+            audioFocus: AndroidAudioFocus.gainTransientMayDuck,
           ),
         ),
       );
@@ -144,6 +197,9 @@ class AlarmService {
       await _player.stop();
     } catch (_) {}
     try {
+      await _btMediaPlayer.stop();
+    } catch (_) {}
+    try {
       await Vibration.cancel();
     } catch (_) {}
     try {
@@ -168,6 +224,7 @@ class AlarmService {
       final currentVol = startVol + (targetVolume - startVol) * fraction;
       try {
         await _player.setVolume(currentVol);
+        await _btMediaPlayer.setVolume((currentVol * 0.75).clamp(0.15, 0.85));
       } catch (_) {}
       if (step >= totalSteps) {
         timer.cancel();
@@ -185,6 +242,13 @@ class AlarmService {
       await _player.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
       await _player.setVolume(volume);
       await _player.play(AssetSource('sounds/$resolvedId.wav'));
+
+      final bt = await getBluetoothAudioStatus();
+      if (bt.hasAudioOutput) {
+        await _btMediaPlayer.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
+        await _btMediaPlayer.setVolume((volume * 0.75).clamp(0.15, 0.85));
+        await _btMediaPlayer.play(AssetSource('sounds/$resolvedId.wav'));
+      }
     } catch (_) {}
   }
 

@@ -12,6 +12,10 @@ class RouteEstimate {
     required this.isExactRoute,
     required this.sourceLabel,
     this.polylinePoints = const [],
+    this.primaryInstruction,
+    this.nextInstruction,
+    this.maneuverType,
+    this.maneuverModifier,
   });
 
   final double distanceMeters;
@@ -19,6 +23,10 @@ class RouteEstimate {
   final bool isExactRoute;
   final String sourceLabel;
   final List<LatLng> polylinePoints;
+  final String? primaryInstruction;
+  final String? nextInstruction;
+  final String? maneuverType;
+  final String? maneuverModifier;
 
   int? get etaMinutes => durationSeconds == null
       ? null
@@ -324,7 +332,7 @@ class RouteService {
   ) async {
     try {
       final uri = Uri.parse(
-        'https://router.project-osrm.org/route/v1/driving/$originLon,$originLat;$destLon,$destLat?overview=full&geometries=geojson',
+        'https://router.project-osrm.org/route/v1/driving/$originLon,$originLat;$destLon,$destLat?overview=full&geometries=geojson&steps=true',
       );
       final res = await _client.get(uri).timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
@@ -340,16 +348,68 @@ class RouteService {
         return LatLng((pair[1] as num).toDouble(), (pair[0] as num).toDouble());
       }).toList();
 
+      String? primaryInstr;
+      String? nextInstr;
+      String? mType;
+      String? mMod;
+      final legs = route['legs'] as List<dynamic>? ?? const [];
+      if (legs.isNotEmpty) {
+        final steps = (legs.first as Map<String, dynamic>)['steps'] as List<dynamic>? ?? const [];
+        if (steps.isNotEmpty) {
+          final s0 = steps[0] as Map<String, dynamic>;
+          final man0 = s0['maneuver'] as Map<String, dynamic>? ?? const {};
+          mType = man0['type'] as String?;
+          mMod = man0['modifier'] as String?;
+          primaryInstr = _formatOsrmStep(s0);
+          if (steps.length > 1) {
+            nextInstr = _formatOsrmStep(steps[1] as Map<String, dynamic>);
+          }
+        }
+      }
+
       return RouteEstimate(
         distanceMeters: dist,
         durationSeconds: dur,
         isExactRoute: true,
         sourceLabel: 'Road Route Estimate',
         polylinePoints: coords,
+        primaryInstruction: primaryInstr,
+        nextInstruction: nextInstr,
+        maneuverType: mType,
+        maneuverModifier: mMod,
       );
     } catch (_) {
       return null;
     }
+  }
+
+  String? _formatOsrmStep(Map<String, dynamic> step) {
+    final man = step['maneuver'] as Map<String, dynamic>? ?? const {};
+    final type = (man['type'] as String?) ?? '';
+    final mod = (man['modifier'] as String?) ?? '';
+    final road = (step['name'] as String?)?.trim() ?? '';
+
+    String action;
+    switch (type) {
+      case 'depart':
+        action = road.isNotEmpty ? 'Head toward $road' : 'Head along route';
+      case 'arrive':
+        action = 'Arrive at destination';
+      case 'roundabout':
+      case 'rotary':
+        action = road.isNotEmpty ? 'At roundabout, take $road' : 'Enter roundabout';
+      case 'turn':
+      case 'end of road':
+      case 'fork':
+      case 'merge':
+      case 'on ramp':
+      case 'off ramp':
+        final dir = mod.isNotEmpty ? mod : 'ahead';
+        action = road.isNotEmpty ? 'Turn $dir onto $road' : 'Turn $dir';
+      default:
+        action = road.isNotEmpty ? 'Continue on $road' : 'Continue straight';
+    }
+    return action;
   }
 
   List<LatLng> _decodePolyline(String encoded) {

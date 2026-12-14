@@ -1,16 +1,17 @@
 {
   "app_name": "Arrivio",
-  "latest_version": "1.5.1",
-  "build_number": 16,
+  "latest_version": "1.6.0",
+  "build_number": 17,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-14",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "763693c3d6d2e73ad28b1fd382321bc23372d32fd87a9517a761178b95821b4f",
+  "sha256": "a260889281f64c704a8a33b958e26504352a2cc64054cdabfd083b09631cafbd",
   "file_size": "54.0 MB",
   "force_update": false,
   "release_notes": [
-    "Fixed GPS location detection: live idle stream, service status listener, stale fix rejection, and Android 2s/5m tracking updates",
-    "Fixed alarm timing & background reliability: restored foreground location service mode, dynamic 5m filter within 2.5 km, and UI/service alarm ack handshake",
-    "Added independent Connected/No Internet status, non-blocking offline banner with RETRY, and coordinate validation"
+    "Added navigation-style full-screen tracking map with OSRM turn-by-turn directions, cyan-blue route line, compass, zoom, recenter, and speed pill",
+    "Added Bluetooth audio output profile detection (A2DP/SCO/LE Audio vs non-audio BLE) and dual-path phone + Bluetooth alarm playback",
+    "Added native Android ongoing navigation notification with live turn instruction & progress bar",
+    "Removed Home Screen GPS Ready / Connected card and added mandatory 'Stop Arrivio Tracking?' confirmation dialog"
   ]
 }

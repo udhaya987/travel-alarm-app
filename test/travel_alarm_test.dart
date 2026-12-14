@@ -380,12 +380,17 @@ void main() {
       expect(find.text('Pause'), findsNothing);
       expect(find.text('Resume'), findsNothing);
 
-      await tester.scrollUntilVisible(
-        find.text('Stop Tracking'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Stop Tracking'));
+      await tester.tap(find.text('Exit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Stop Arrivio Tracking?'), findsOneWidget);
+
+      await tester.tap(find.text('CANCEL'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveTrackingScreen), findsOneWidget);
+
+      await tester.tap(find.text('Exit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('STOP TRACKING'));
       await tester.pumpAndSettle();
       expect(find.byType(LiveTrackingScreen), findsNothing);
       expect(state.journeyStatus, JourneyStatus.idle);

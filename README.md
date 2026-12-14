@@ -3,7 +3,7 @@
 **Never Miss Your Destination.**  
 A GPS-driven destination wake-up alarm Android application built with Flutter, OpenStreetMap, OSRM road routing, and customizable audio/vibration/voice alerts.
 
-- **Latest Release:** `v1.5.1` (Build `16`)
+- **Latest Release:** `v1.6.0` (Build `17`)
 - **Download Page:** https://udhaya987.github.io/travel-alarm-app/
 - **Direct APK Download:** https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk
 
