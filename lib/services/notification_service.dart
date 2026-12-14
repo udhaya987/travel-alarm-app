@@ -24,8 +24,10 @@ class NotificationService {
 
   static const String trackingChannelId = 'travel_alarm_tracking';
   static const String alarmChannelId = 'travel_alarm_alert_v2';
+  static const String updateChannelId = 'travel_alarm_updates';
   static const int trackingNotificationId = 888;
   static const int alarmNotificationId = 999;
+  static const int updateNotificationId = 777;
 
   Stream<void> get onExitNavigationRequested => _exitNavController.stream;
 
@@ -64,6 +66,15 @@ class NotificationService {
         playSound: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
         enableVibration: true,
+      ),
+    );
+
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        updateChannelId,
+        'App Updates',
+        description: 'Notifies when a new Arrivio update is available.',
+        importance: Importance.defaultImportance,
       ),
     );
 
@@ -185,5 +196,27 @@ class NotificationService {
     try {
       await _plugin.cancel(alarmNotificationId);
     } catch (_) {}
+  }
+
+  Future<void> showUpdateAvailableNotification({
+    required String version,
+    required int buildNumber,
+  }) async {
+    if (kIsWeb) return;
+    await initialize();
+    const androidDetails = AndroidNotificationDetails(
+      updateChannelId,
+      'App Updates',
+      channelDescription: 'Notifies when a new Arrivio update is available.',
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+      onlyAlertOnce: true,
+    );
+    await _plugin.show(
+      updateNotificationId,
+      'Arrivio v$version Available',
+      'Build $buildNumber is ready. Open Arrivio to download and install.',
+      const NotificationDetails(android: androidDetails),
+    );
   }
 }

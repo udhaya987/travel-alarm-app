@@ -89,6 +89,8 @@ class AppState extends ChangeNotifier {
   double? _routeMatchedRemainingMeters;
   bool _isOffRoute = false;
   Timer? _snoozeTimer;
+  Timer? _backgroundUpdateTimer;
+  String? _notifiedUpdateVersion;
 
   InstalledAppInfo? _installedAppInfo;
   InstalledAppInfo? get installedAppInfo => _installedAppInfo;
@@ -192,8 +194,16 @@ class AppState extends ChangeNotifier {
       final onlineNow = !results.contains(ConnectivityResult.none);
       final changed = onlineNow != _isOnline;
       _isOnline = onlineNow;
-      if (onlineNow && changed && _selectedDestination != null) {
-        unawaited(refreshRouteEstimate());
+      if (onlineNow && changed) {
+        if (_selectedDestination != null) {
+          unawaited(refreshRouteEstimate());
+        }
+        if (_settings.autoCheckUpdates &&
+            (_lastUpdateCheck == null ||
+                DateTime.now().difference(_lastUpdateCheck!).inMinutes >= 15 ||
+                _latestUpdateResult?.errorMessage != null)) {
+          unawaited(checkForUpdates(silent: true));
+        }
       }
       notifyListeners();
     });
@@ -251,6 +261,15 @@ class AppState extends ChangeNotifier {
 
     if (_settings.autoCheckUpdates) {
       unawaited(checkForUpdates(silent: true));
+      _backgroundUpdateTimer?.cancel();
+      _backgroundUpdateTimer = Timer.periodic(
+        const Duration(hours: 6),
+        (_) {
+          if (_settings.autoCheckUpdates && _isOnline) {
+            unawaited(checkForUpdates(silent: true));
+          }
+        },
+      );
     }
   }
 
@@ -750,6 +769,18 @@ class AppState extends ChangeNotifier {
     _latestUpdateResult = result;
     _lastUpdateCheck = DateTime.now();
     await _storage.saveLastUpdateCheck(_lastUpdateCheck!);
+    if (result.updateAvailable &&
+        result.manifest != null &&
+        _settings.updateNotifications &&
+        _notifiedUpdateVersion != result.manifest!.latestVersion) {
+      _notifiedUpdateVersion = result.manifest!.latestVersion;
+      unawaited(
+        NotificationService.instance.showUpdateAvailableNotification(
+          version: result.manifest!.latestVersion,
+          buildNumber: result.manifest!.buildNumber,
+        ),
+      );
+    }
     if (!silent || result.updateAvailable) {
       notifyListeners();
     }
@@ -770,6 +801,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _snoozeTimer?.cancel();
+    _backgroundUpdateTimer?.cancel();
     _fgPositionSub?.cancel();
     _serviceStatusSub?.cancel();
     _connectivitySub?.cancel();

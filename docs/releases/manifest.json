@@ -1,17 +1,16 @@
 {
   "app_name": "Arrivio",
-  "latest_version": "1.7.0",
-  "build_number": 18,
+  "latest_version": "1.7.1",
+  "build_number": 19,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-14",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "d89f47a406d01f1378a271b1f632054f2e340fe756dee75f14e1a292b0b82a27",
+  "sha256": "3d7eaa0115682c74accfcd3c4b59b37ca8e1dce7270b9e050763084c1d3c9f69",
   "file_size": "54.1 MB",
   "force_update": false,
   "release_notes": [
-    "Added true route-polyline matching for exact untravelled road distance, off-route deviation recalculation, and route-based wake-up alarm triggers",
-    "Added proportional traffic-aware ETA & arrival clock synchronized across map, tracking screen, and Android notification",
-    "Recreated Google Maps-style native Android ongoing notification (DecoratedCustomViewStyle RemoteViews with blue progress line & Exit navigation button)",
-    "Added Google Routes API turn-by-turn instruction parsing (with --dart-define=GOOGLE_MAPS_API_KEY)"
+    "Added periodic background update checks (every 6 hours and on internet reconnection)",
+    "Added native Android App Updates notification when a new release is available",
+    "Includes route-matched distance/ETA & Google Maps-style ongoing navigation notification"
   ]
 }
