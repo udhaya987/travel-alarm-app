@@ -1,11 +1,25 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationService {
-  NotificationService._();
+  NotificationService._() {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _navChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onExitNavigationRequested') {
+          _exitNavController.add(null);
+        }
+      });
+    }
+  }
 
   static final NotificationService instance = NotificationService._();
+  static const MethodChannel _navChannel =
+      MethodChannel('com.travelalarm.travel_alarm_app/navigation_notification');
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final StreamController<void> _exitNavController = StreamController<void>.broadcast();
   bool _initialized = false;
 
   static const String trackingChannelId = 'travel_alarm_tracking';
@@ -13,12 +27,21 @@ class NotificationService {
   static const int trackingNotificationId = 888;
   static const int alarmNotificationId = 999;
 
+  Stream<void> get onExitNavigationRequested => _exitNavController.stream;
+
   Future<void> initialize() async {
-    if (_initialized) return;
+    if (_initialized || kIsWeb) return;
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
-    await _plugin.initialize(initSettings);
+    await _plugin.initialize(
+      initSettings,
+      onDidReceiveNotificationResponse: (details) {
+        if (details.actionId == 'exit_nav') {
+          _exitNavController.add(null);
+        }
+      },
+    );
 
     final androidPlugin =
         _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -47,7 +70,18 @@ class NotificationService {
     _initialized = true;
   }
 
+  Future<bool> consumePendingExitRequest() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final pending = await _navChannel.invokeMethod<bool>('consumePendingExitRequest');
+      return pending ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> requestPermission() async {
+    if (kIsWeb) return true;
     await initialize();
     final androidPlugin =
         _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -59,6 +93,7 @@ class NotificationService {
     required String destinationName,
     required String distanceLabel,
   }) async {
+    if (kIsWeb) return;
     await initialize();
     const androidDetails = AndroidNotificationDetails(
       alarmChannelId,
@@ -85,7 +120,23 @@ class NotificationService {
     required String body,
     required int progressPercent,
   }) async {
+    if (kIsWeb) return;
     await initialize();
+
+    // Use native Android DecoratedCustomViewStyle RemoteViews notification when MainActivity is attached
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        await _navChannel.invokeMethod('showNavigationNotification', {
+          'instruction': title,
+          'metaLine': body,
+          'progress': progressPercent.clamp(0, 100),
+        });
+        return;
+      } catch (_) {
+        // Background isolate fallback via flutter_local_notifications
+      }
+    }
+
     final androidDetails = AndroidNotificationDetails(
       trackingChannelId,
       'Live Journey Tracking',
@@ -100,6 +151,14 @@ class NotificationService {
       progress: progressPercent.clamp(0, 100),
       category: AndroidNotificationCategory.navigation,
       visibility: NotificationVisibility.public,
+      actions: const [
+        AndroidNotificationAction(
+          'exit_nav',
+          'Exit navigation',
+          showsUserInterface: true,
+          cancelNotification: false,
+        ),
+      ],
     );
     await _plugin.show(
       trackingNotificationId,
@@ -110,10 +169,21 @@ class NotificationService {
   }
 
   Future<void> cancelTrackingNotification() async {
-    await _plugin.cancel(trackingNotificationId);
+    if (kIsWeb) return;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        await _navChannel.invokeMethod('cancelNavigationNotification');
+      } catch (_) {}
+    }
+    try {
+      await _plugin.cancel(trackingNotificationId);
+    } catch (_) {}
   }
 
   Future<void> cancelAlarmNotification() async {
-    await _plugin.cancel(alarmNotificationId);
+    if (kIsWeb) return;
+    try {
+      await _plugin.cancel(alarmNotificationId);
+    } catch (_) {}
   }
 }

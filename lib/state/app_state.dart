@@ -3,6 +3,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/distance_formatter.dart';
 import '../models/alarm_settings.dart';
 import '../models/destination.dart';
 import '../models/journey.dart';
@@ -85,6 +86,8 @@ class AppState extends ChangeNotifier {
   DateTime? _lastRouteRefresh;
   Position? _lastRouteOrigin;
   double? _straightLineAtLastRoute;
+  double? _routeMatchedRemainingMeters;
+  bool _isOffRoute = false;
   Timer? _snoozeTimer;
 
   InstalledAppInfo? _installedAppInfo;
@@ -102,20 +105,59 @@ class AppState extends ChangeNotifier {
   StreamSubscription<Map<String, dynamic>?>? _bgLocationSub;
   StreamSubscription<Map<String, dynamic>?>? _bgAlarmSub;
 
+  bool get isOffRoute => _isOffRoute;
+
+  bool get isRouteOutdated {
+    final fetched = _routeEstimate?.fetchedAt;
+    if (fetched == null) return false;
+    return !_isOnline && DateTime.now().difference(fetched).inMinutes >= 3;
+  }
+
   double? get liveRoadDistanceMeters {
     final route = _routeEstimate;
     final straightNow = _remainingDistanceMeters;
     if (route == null || !route.isExactRoute) return straightNow;
+    if (_routeMatchedRemainingMeters != null) {
+      return _routeMatchedRemainingMeters;
+    }
     final straightAtFetch = _straightLineAtLastRoute;
     if (straightNow != null && straightAtFetch != null) {
       final delta = straightAtFetch - straightNow;
-      // Smoothly count down road distance between 15s OSRM refreshes
       return (route.distanceMeters - delta).clamp(0.0, route.distanceMeters * 1.5);
     }
     return route.distanceMeters;
   }
 
+  int? get liveEtaMinutes {
+    final route = _routeEstimate;
+    if (route == null) return null;
+    final baseMins = route.etaMinutes;
+    if (baseMins == null) return null;
+    final roadRem = liveRoadDistanceMeters;
+    if (route.isExactRoute && roadRem != null && route.distanceMeters > 0) {
+      final ratio = (roadRem / route.distanceMeters).clamp(0.0, 1.5);
+      return (baseMins * ratio).round().clamp(1, 999);
+    }
+    return baseMins;
+  }
+
+  DateTime? get liveEstimatedArrival {
+    final mins = liveEtaMinutes;
+    if (mins == null) return null;
+    return DateTime.now().add(Duration(minutes: mins));
+  }
+
   double get journeyProgress {
+    final route = _routeEstimate;
+    if (route != null &&
+        route.isExactRoute &&
+        _initialRoadDistanceMeters != null &&
+        _initialRoadDistanceMeters! > 0 &&
+        liveRoadDistanceMeters != null) {
+      return ((_initialRoadDistanceMeters! - liveRoadDistanceMeters!) /
+              _initialRoadDistanceMeters!)
+          .clamp(0.0, 1.0);
+    }
     final init = _initialDistanceMeters;
     final rem = _remainingDistanceMeters;
     if (init == null || rem == null || init <= 0) return 0.0;
@@ -292,6 +334,8 @@ class AppState extends ChangeNotifier {
     _routeEstimate = null;
     _lastRouteRefresh = null;
     _straightLineAtLastRoute = null;
+    _routeMatchedRemainingMeters = null;
+    _isOffRoute = false;
     _initialRoadDistanceMeters = null;
     _recomputePreviewDistance();
     notifyListeners();
@@ -352,18 +396,67 @@ class AppState extends ChangeNotifier {
     _lastRouteRefresh = DateTime.now();
     _lastRouteOrigin = pos;
     _straightLineAtLastRoute = straightNow;
-    if (_journeyStatus != JourneyStatus.idle &&
-        _routeEstimate != null &&
-        _routeEstimate!.isExactRoute) {
-      _initialRoadDistanceMeters ??= _routeEstimate!.distanceMeters;
-      BackgroundTrackingService.updateNavigationInfo(
-        instruction: _routeEstimate!.primaryInstruction,
-        progressPercent: (journeyProgress * 100).round().clamp(0, 100),
-        roadDistanceMeters: _routeEstimate!.distanceMeters,
-        etaMinutes: _routeEstimate!.etaMinutes,
+    if (_routeEstimate != null &&
+        _routeEstimate!.isExactRoute &&
+        _routeEstimate!.polylinePoints.length >= 2) {
+      final match = DistanceService.matchPositionToRoute(
+        lat: pos.latitude,
+        lon: pos.longitude,
+        polyline: _routeEstimate!.polylinePoints,
       );
+      if (match != null) {
+        _routeMatchedRemainingMeters = match.remainingRouteMeters;
+        _isOffRoute = match.isOffRoute;
+      } else {
+        _routeMatchedRemainingMeters = _routeEstimate!.distanceMeters;
+        _isOffRoute = false;
+      }
+    } else {
+      _routeMatchedRemainingMeters = null;
+      _isOffRoute = false;
+    }
+
+    if (_journeyStatus != JourneyStatus.idle) {
+      if (_routeEstimate != null && _routeEstimate!.isExactRoute) {
+        _initialRoadDistanceMeters ??= _routeEstimate!.distanceMeters;
+      }
+      _syncNavigationNotification();
     }
     notifyListeners();
+  }
+
+  void _syncNavigationNotification() {
+    if (_journeyStatus != JourneyStatus.tracking &&
+        _journeyStatus != JourneyStatus.snoozed) {
+      return;
+    }
+    final dest = _selectedDestination;
+    if (dest == null) return;
+    final remMeters = liveRoadDistanceMeters ?? _remainingDistanceMeters;
+    final distStr = remMeters != null ? DistanceFormatter.formatMeters(remMeters) : '--';
+    final etaMins = liveEtaMinutes;
+    final etaStr = etaMins != null
+        ? DistanceFormatter.formatDurationMinutes(etaMins)
+        : (isRouteOutdated ? 'Outdated' : 'Offline');
+    final arrival = liveEstimatedArrival;
+    final clockStr = arrival != null ? DistanceFormatter.formatEtaClock(arrival) : '--:--';
+    final instr = _routeEstimate?.primaryInstruction ?? 'Heading to ${dest.name}';
+    final pct = (journeyProgress * 100).round().clamp(0, 100);
+    final meta = '$distStr • $etaStr • ETA $clockStr • ${dest.name}';
+
+    unawaited(
+      NotificationService.instance.showOngoingNavigationNotification(
+        title: instr,
+        body: meta,
+        progressPercent: pct,
+      ),
+    );
+    BackgroundTrackingService.updateNavigationInfo(
+      instruction: instr,
+      progressPercent: pct,
+      roadDistanceMeters: remMeters,
+      etaMinutes: etaMins,
+    );
   }
 
   Future<bool> startJourney() async {
@@ -464,6 +557,22 @@ class AppState extends ChangeNotifier {
           return;
         }
 
+        double? routeMatchedRem;
+        if (_routeEstimate != null &&
+            _routeEstimate!.isExactRoute &&
+            _routeEstimate!.polylinePoints.length >= 2) {
+          final match = DistanceService.matchPositionToRoute(
+            lat: pos.latitude,
+            lon: pos.longitude,
+            polyline: _routeEstimate!.polylinePoints,
+          );
+          if (match != null) {
+            routeMatchedRem = match.remainingRouteMeters;
+            _routeMatchedRemainingMeters = routeMatchedRem;
+            _isOffRoute = match.isOffRoute;
+          }
+        }
+
         final eval = DistanceService.evaluate(
           currentLat: pos.latitude,
           currentLon: pos.longitude,
@@ -472,10 +581,16 @@ class AppState extends ChangeNotifier {
           destLon: _selectedDestination!.longitude,
           alarmRadiusMeters: _settings.alarmDistanceMeters,
           previousConsecutiveInside: _consecutiveInsideCount,
+          routeRemainingMeters: (_isOffRoute ? null : routeMatchedRem),
         );
         _consecutiveInsideCount = eval.consecutiveInsideCount;
-        _remainingDistanceMeters = eval.distanceMeters;
-        _initialDistanceMeters ??= eval.distanceMeters;
+        _remainingDistanceMeters = DistanceService.haversineMeters(
+          pos.latitude,
+          pos.longitude,
+          _selectedDestination!.latitude,
+          _selectedDestination!.longitude,
+        );
+        _initialDistanceMeters ??= _remainingDistanceMeters;
 
         // Upgrade from 15m filter to 5m fine filter as soon as user approaches within 2.5 km
         if (!_streamFineMode && eval.distanceMeters <= 2500) {
@@ -490,11 +605,17 @@ class AppState extends ChangeNotifier {
                 pos.latitude,
                 pos.longitude,
               );
+        final elapsedSinceRoute = _lastRouteRefresh == null
+            ? 999
+            : DateTime.now().difference(_lastRouteRefresh!).inSeconds;
         final shouldRefreshEta = _lastRouteRefresh == null ||
-            DateTime.now().difference(_lastRouteRefresh!).inSeconds >= 15 ||
+            (_isOffRoute && elapsedSinceRoute >= 10) ||
+            elapsedSinceRoute >= 20 ||
             movedSinceRoute >= 150.0;
         if (shouldRefreshEta) {
           unawaited(refreshRouteEstimate());
+        } else {
+          _syncNavigationNotification();
         }
 
         if (eval.shouldTriggerAlarm) {

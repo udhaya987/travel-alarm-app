@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:travel_alarm_app/core/constants/app_constants.dart';
 import 'package:travel_alarm_app/core/utils/distance_formatter.dart';
@@ -117,6 +118,32 @@ void main() {
         );
         expect(hit.shouldTriggerAlarm, isTrue, reason: 'Failed for radius $radius');
       }
+    });
+
+    test('matches position to route polyline and detects off-route deviation', () {
+      const polyline = [
+        LatLng(13.0000, 80.2000),
+        LatLng(13.0050, 80.2000),
+        LatLng(13.0050, 80.2050),
+      ];
+      // Midpoint along first segment: ~278m north of start, ~815m road distance remaining
+      final onRoute = DistanceService.matchPositionToRoute(
+        lat: 13.0025,
+        lon: 80.2000,
+        polyline: polyline,
+      );
+      expect(onRoute, isNotNull);
+      expect(onRoute!.isOffRoute, isFalse);
+      expect(onRoute.remainingRouteMeters, inInclusiveRange(700, 950));
+
+      // 500m east of the first segment -> off-route
+      final offRoute = DistanceService.matchPositionToRoute(
+        lat: 13.0025,
+        lon: 80.2050,
+        polyline: polyline,
+      );
+      expect(offRoute, isNotNull);
+      expect(offRoute!.isOffRoute, isTrue);
     });
   });
 

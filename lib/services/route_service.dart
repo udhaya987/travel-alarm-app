@@ -16,6 +16,7 @@ class RouteEstimate {
     this.nextInstruction,
     this.maneuverType,
     this.maneuverModifier,
+    this.fetchedAt,
   });
 
   final double distanceMeters;
@@ -27,6 +28,7 @@ class RouteEstimate {
   final String? nextInstruction;
   final String? maneuverType;
   final String? maneuverModifier;
+  final DateTime? fetchedAt;
 
   int? get etaMinutes => durationSeconds == null
       ? null
@@ -285,7 +287,7 @@ class RouteService {
               'Content-Type': 'application/json',
               'X-Goog-Api-Key': AppConstants.googleMapsApiKey,
               'X-Goog-FieldMask':
-                  'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
+                  'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline,routes.legs.steps.navigationInstruction,routes.legs.steps.distanceMeters',
             },
             body: jsonEncode({
               'origin': {
@@ -312,12 +314,40 @@ class RouteService {
       final durRaw = (route['duration'] as String?) ?? '0s';
       final seconds = int.tryParse(durRaw.replaceAll('s', '')) ?? 0;
       final encoded = (route['polyline'] as Map<String, dynamic>?)?['encodedPolyline'] as String?;
+      String? primaryInstr;
+      String? nextInstr;
+      String? mType;
+      String? mMod;
+      final legs = route['legs'] as List<dynamic>? ?? const [];
+      if (legs.isNotEmpty) {
+        final steps = (legs.first as Map<String, dynamic>)['steps'] as List<dynamic>? ?? const [];
+        if (steps.isNotEmpty) {
+          final nav0 = (steps[0] as Map<String, dynamic>)['navigationInstruction']
+                  as Map<String, dynamic>? ??
+              const {};
+          primaryInstr = (nav0['instructions'] as String?)?.trim();
+          final man0 = (nav0['maneuver'] as String?) ?? '';
+          mType = man0.toLowerCase();
+          mMod = man0.toLowerCase();
+          if (steps.length > 1) {
+            final nav1 = (steps[1] as Map<String, dynamic>)['navigationInstruction']
+                    as Map<String, dynamic>? ??
+                const {};
+            nextInstr = (nav1['instructions'] as String?)?.trim();
+          }
+        }
+      }
       return RouteEstimate(
         distanceMeters: dist,
         durationSeconds: seconds,
         isExactRoute: true,
-        sourceLabel: 'Google Routes (Traffic-Aware)',
+        sourceLabel: 'Google Routes (Live Traffic)',
         polylinePoints: encoded != null ? _decodePolyline(encoded) : const [],
+        primaryInstruction: (primaryInstr?.isNotEmpty == true) ? primaryInstr : null,
+        nextInstruction: (nextInstr?.isNotEmpty == true) ? nextInstr : null,
+        maneuverType: mType,
+        maneuverModifier: mMod,
+        fetchedAt: DateTime.now(),
       );
     } catch (_) {
       return null;
@@ -377,6 +407,7 @@ class RouteService {
         nextInstruction: nextInstr,
         maneuverType: mType,
         maneuverModifier: mMod,
+        fetchedAt: DateTime.now(),
       );
     } catch (_) {
       return null;

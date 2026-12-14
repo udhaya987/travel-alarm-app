@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:latlong2/latlong.dart';
 import '../core/constants/app_constants.dart';
 
 class GeofenceEvaluation {
@@ -13,6 +14,20 @@ class GeofenceEvaluation {
   final bool accuracyAccepted;
   final bool shouldTriggerAlarm;
   final int consecutiveInsideCount;
+}
+
+class RouteMatchResult {
+  const RouteMatchResult({
+    required this.remainingRouteMeters,
+    required this.offRouteDistanceMeters,
+    required this.closestSegmentIndex,
+    required this.isOffRoute,
+  });
+
+  final double remainingRouteMeters;
+  final double offRouteDistanceMeters;
+  final int closestSegmentIndex;
+  final bool isOffRoute;
 }
 
 class DistanceService {
@@ -54,6 +69,80 @@ class DistanceService {
         accuracyMeters <= AppConstants.maxAcceptableGpsAccuracyMeters;
   }
 
+  /// Projects the user's current GPS coordinate onto the active route polyline,
+  /// computing exact untravelled road distance and off-route deviation.
+  static RouteMatchResult? matchPositionToRoute({
+    required double lat,
+    required double lon,
+    required List<LatLng> polyline,
+    double offRouteThresholdMeters = 80.0,
+  }) {
+    if (polyline.length < 2 || !isValidCoordinate(lat, lon)) return null;
+
+    final cosLat = math.cos(_toRadians(lat)).clamp(0.1, 1.0);
+    const metersPerDegLat = 111320.0;
+    final metersPerDegLon = 111320.0 * cosLat;
+
+    double bestDistSq = double.infinity;
+    int bestSegIdx = 0;
+    double bestProjLat = polyline.first.latitude;
+    double bestProjLon = polyline.first.longitude;
+
+    for (int i = 0; i < polyline.length - 1; i++) {
+      final a = polyline[i];
+      final b = polyline[i + 1];
+
+      final ax = (a.longitude - lon) * metersPerDegLon;
+      final ay = (a.latitude - lat) * metersPerDegLat;
+      final bx = (b.longitude - lon) * metersPerDegLon;
+      final by = (b.latitude - lat) * metersPerDegLat;
+
+      final dx = bx - ax;
+      final dy = by - ay;
+      final lenSq = dx * dx + dy * dy;
+
+      double t = 0.0;
+      if (lenSq > 1e-6) {
+        t = (-(ax * dx + ay * dy) / lenSq).clamp(0.0, 1.0);
+      }
+
+      final px = ax + t * dx;
+      final py = ay + t * dy;
+      final distSq = px * px + py * py;
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestSegIdx = i;
+        bestProjLat = a.latitude + t * (b.latitude - a.latitude);
+        bestProjLon = a.longitude + t * (b.longitude - a.longitude);
+      }
+    }
+
+    final offRouteMeters = math.sqrt(bestDistSq);
+
+    // Sum untravelled road segments from projected point to destination end
+    double remainingMeters = haversineMeters(
+      bestProjLat,
+      bestProjLon,
+      polyline[bestSegIdx + 1].latitude,
+      polyline[bestSegIdx + 1].longitude,
+    );
+    for (int i = bestSegIdx + 1; i < polyline.length - 1; i++) {
+      remainingMeters += haversineMeters(
+        polyline[i].latitude,
+        polyline[i].longitude,
+        polyline[i + 1].latitude,
+        polyline[i + 1].longitude,
+      );
+    }
+
+    return RouteMatchResult(
+      remainingRouteMeters: remainingMeters.clamp(0.0, double.infinity),
+      offRouteDistanceMeters: offRouteMeters,
+      closestSegmentIndex: bestSegIdx,
+      isOffRoute: offRouteMeters > offRouteThresholdMeters,
+    );
+  }
+
   static GeofenceEvaluation evaluate({
     required double currentLat,
     required double currentLon,
@@ -62,8 +151,10 @@ class DistanceService {
     required double destLon,
     required int alarmRadiusMeters,
     required int previousConsecutiveInside,
+    double? routeRemainingMeters,
   }) {
-    final distance = haversineMeters(currentLat, currentLon, destLat, destLon);
+    final straightDistance = haversineMeters(currentLat, currentLon, destLat, destLon);
+    final distance = routeRemainingMeters ?? straightDistance;
     final accepted = isAccuracyAcceptable(accuracyMeters);
     if (!accepted) {
       return GeofenceEvaluation(

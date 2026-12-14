@@ -1,17 +1,17 @@
 {
   "app_name": "Arrivio",
-  "latest_version": "1.6.0",
-  "build_number": 17,
+  "latest_version": "1.7.0",
+  "build_number": 18,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-14",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "a260889281f64c704a8a33b958e26504352a2cc64054cdabfd083b09631cafbd",
-  "file_size": "54.0 MB",
+  "sha256": "d89f47a406d01f1378a271b1f632054f2e340fe756dee75f14e1a292b0b82a27",
+  "file_size": "54.1 MB",
   "force_update": false,
   "release_notes": [
-    "Added navigation-style full-screen tracking map with OSRM turn-by-turn directions, cyan-blue route line, compass, zoom, recenter, and speed pill",
-    "Added Bluetooth audio output profile detection (A2DP/SCO/LE Audio vs non-audio BLE) and dual-path phone + Bluetooth alarm playback",
-    "Added native Android ongoing navigation notification with live turn instruction & progress bar",
-    "Removed Home Screen GPS Ready / Connected card and added mandatory 'Stop Arrivio Tracking?' confirmation dialog"
+    "Added true route-polyline matching for exact untravelled road distance, off-route deviation recalculation, and route-based wake-up alarm triggers",
+    "Added proportional traffic-aware ETA & arrival clock synchronized across map, tracking screen, and Android notification",
+    "Recreated Google Maps-style native Android ongoing notification (DecoratedCustomViewStyle RemoteViews with blue progress line & Exit navigation button)",
+    "Added Google Routes API turn-by-turn instruction parsing (with --dart-define=GOOGLE_MAPS_API_KEY)"
   ]
 }

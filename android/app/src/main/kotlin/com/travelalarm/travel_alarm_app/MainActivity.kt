@@ -1,6 +1,7 @@
 package com.travelalarm.travel_alarm_app
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -15,6 +16,24 @@ import java.util.Locale
 class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var navChannel: MethodChannel? = null
+    private var pendingExitRequest = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (intent?.action == NavigationNotificationHelper.ACTION_REQUEST_EXIT_NAVIGATION) {
+            pendingExitRequest = true
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == NavigationNotificationHelper.ACTION_REQUEST_EXIT_NAVIGATION) {
+            pendingExitRequest = true
+            navChannel?.invokeMethod("onExitNavigationRequested", null)
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -61,6 +80,38 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                     result.success(detectBluetoothAudioOutput())
                 }
                 else -> result.notImplemented()
+            }
+        }
+
+        navChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.travelalarm.travel_alarm_app/navigation_notification"
+        ).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "showNavigationNotification" -> {
+                        val instruction = call.argument<String>("instruction") ?: "Arrivio Navigation"
+                        val metaLine = call.argument<String>("metaLine") ?: ""
+                        val progress = call.argument<Int>("progress") ?: 0
+                        NavigationNotificationHelper.showNavigationNotification(
+                            this@MainActivity,
+                            instruction,
+                            metaLine,
+                            progress
+                        )
+                        result.success(true)
+                    }
+                    "cancelNavigationNotification" -> {
+                        NavigationNotificationHelper.cancelNavigationNotification(this@MainActivity)
+                        result.success(true)
+                    }
+                    "consumePendingExitRequest" -> {
+                        val pending = pendingExitRequest
+                        pendingExitRequest = false
+                        result.success(pending)
+                    }
+                    else -> result.notImplemented()
+                }
             }
         }
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -6,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../models/journey.dart';
+import '../../services/notification_service.dart';
 import '../../state/app_state.dart';
 import '../alarm/alarm_trigger_screen.dart';
 
@@ -22,6 +24,30 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   bool _autoFollow = true;
   double _currentZoom = 14.5;
   LatLng? _lastCenteredPos;
+  StreamSubscription<void>? _exitNavSub;
+  bool _exitDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _exitNavSub = NotificationService.instance.onExitNavigationRequested.listen((_) {
+      if (mounted && !_exitDialogOpen) {
+        _confirmStopTracking(context, context.read<AppState>());
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final pending = await NotificationService.instance.consumePendingExitRequest();
+      if (pending && mounted && !_exitDialogOpen) {
+        await _confirmStopTracking(context, context.read<AppState>());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _exitNavSub?.cancel();
+    super.dispose();
+  }
 
   IconData _maneuverIcon(String? type, String? modifier) {
     final m = (modifier ?? '').toLowerCase();
@@ -41,6 +67,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   Future<void> _confirmStopTracking(BuildContext context, AppState state) async {
+    if (_exitDialogOpen) return;
+    _exitDialogOpen = true;
     final shouldStop = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -62,6 +90,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         ],
       ),
     );
+    _exitDialogOpen = false;
 
     if (shouldStop == true && context.mounted) {
       state.dismissAndCompleteJourney(arrivedSafely: false);
@@ -96,12 +125,15 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         final distLabel = primaryMeters != null
             ? DistanceFormatter.formatMeters(primaryMeters)
             : '--';
-        final etaMinutes = route?.etaMinutes;
+        final etaMinutes = state.liveEtaMinutes;
         final etaDurationLabel = etaMinutes != null
             ? DistanceFormatter.formatDurationMinutes(etaMinutes)
-            : (route?.isExactRoute == false ? 'Offline' : 'Estimating...');
-        final arrivalClock = route?.estimatedArrival != null
-            ? DistanceFormatter.formatEtaClock(route!.estimatedArrival!)
+            : (state.isRouteOutdated
+                ? 'Outdated'
+                : (route?.isExactRoute == false ? 'Offline' : 'Estimating...'));
+        final arrival = state.liveEstimatedArrival;
+        final arrivalClock = arrival != null
+            ? DistanceFormatter.formatEtaClock(arrival)
             : '--:--';
 
         final speedKmh = (pos != null && pos.speed >= 0)
