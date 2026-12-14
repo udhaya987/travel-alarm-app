@@ -217,23 +217,12 @@ void onStart(ServiceInstance service) async {
             final uiStale =
                 DateTime.now().millisecondsSinceEpoch - lastUiSyncEpochMs > 12000;
             if (uiStale) {
-              final speedMps = pos.speed;
-              String title;
-              String content;
+              final String title = currentInstruction ?? 'Heading to $destName';
+              final String content;
               if (!eval.accuracyAccepted) {
-                title = currentInstruction ?? 'Heading to $destName';
                 content = 'Weak GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
-              } else if (latestEtaMinutes != null || speedMps >= 1.0) {
-                final etaMins = latestEtaMinutes ??
-                    ((eval.distanceMeters / speedMps) / 60.0).ceil().clamp(1, 999);
-                final etaClock = DistanceFormatter.formatEtaClock(
-                  DateTime.now().add(Duration(minutes: etaMins)),
-                );
-                title = currentInstruction ?? '$formattedDist • ${DistanceFormatter.formatDurationMinutes(etaMins)} to $destName';
-                content = '$destName • $formattedDist • ETA $etaClock';
               } else {
-                title = currentInstruction ?? '$formattedDist to $destName';
-                content = '$destName • Live GPS (±${pos.accuracy.round()}m) • Wake at $radiusLabel';
+                content = '$formattedDist • $destName';
               }
               await NotificationService.instance.showOngoingNavigationNotification(
                 title: title,

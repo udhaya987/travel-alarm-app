@@ -489,14 +489,9 @@ class AppState extends ChangeNotifier {
     final remMeters = liveRoadDistanceMeters ?? _remainingDistanceMeters;
     final distStr = remMeters != null ? DistanceFormatter.formatMeters(remMeters) : '--';
     final etaMins = liveEtaMinutes;
-    final etaStr = etaMins != null
-        ? DistanceFormatter.formatDurationMinutes(etaMins)
-        : (isRouteOutdated ? 'Outdated' : 'Offline');
-    final arrival = liveEstimatedArrival;
-    final clockStr = arrival != null ? DistanceFormatter.formatEtaClock(arrival) : '--:--';
     final instr = _routeEstimate?.primaryInstruction ?? 'Heading to ${dest.name}';
     final pct = (journeyProgress * 100).round().clamp(0, 100);
-    final meta = '$distStr • $etaStr • ETA $clockStr • ${dest.name}';
+    final meta = '$distStr • ${dest.name}';
 
     unawaited(
       NotificationService.instance.showOngoingNavigationNotification(
