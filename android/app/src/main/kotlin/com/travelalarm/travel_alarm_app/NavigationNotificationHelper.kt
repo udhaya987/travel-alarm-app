@@ -5,7 +5,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.os.Build
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
@@ -76,7 +75,6 @@ object NavigationNotificationHelper {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_arrivio)
-            .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.drawable.ic_arrivio_notification_badge))
             .setContentTitle(instruction)
             .setContentText(metaLine)
             .setCustomContentView(collapsedView)
