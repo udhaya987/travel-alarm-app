@@ -136,9 +136,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             ? DistanceFormatter.formatEtaClock(arrival)
             : '--:--';
 
-        final speedKmh = (pos != null && pos.speed >= 0)
-            ? (pos.speed * 3.6).round()
-            : null;
+        final speedKmh = state.liveSpeedKmh;
 
         final isSnoozed = state.journeyStatus == JourneyStatus.snoozed;
         final isCompleted = state.journeyStatus == JourneyStatus.idle;
@@ -449,11 +447,13 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        const Text(
-                          'km/h',
+                        Text(
+                          state.isSpeedLowAccuracy ? 'Low GPS' : 'km/h',
                           style: TextStyle(
-                            fontSize: 10,
-                            color: AppColors.textSecondary,
+                            fontSize: 9,
+                            color: state.isSpeedLowAccuracy
+                                ? AppColors.gpsFair
+                                : AppColors.textSecondary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

@@ -1,5 +1,34 @@
 import '../core/constants/app_constants.dart';
 
+enum TravelTransportMode {
+  bus('bus', 'Bus', 'DRIVE', 'driving', 1.65),
+  car('car', 'Car', 'DRIVE', 'driving', 1.35),
+  train('train', 'Train', 'TRANSIT', 'driving', 1.15),
+  twoWheeler('two_wheeler', 'Bike', 'TWO_WHEELER', 'driving', 1.20),
+  walk('walk', 'Walk', 'WALK', 'foot', 1.0);
+
+  const TravelTransportMode(
+    this.key,
+    this.label,
+    this.googleTravelMode,
+    this.osrmProfile,
+    this.osrmTrafficFactor,
+  );
+
+  final String key;
+  final String label;
+  final String googleTravelMode;
+  final String osrmProfile;
+  final double osrmTrafficFactor;
+
+  static TravelTransportMode fromKey(String? key) {
+    return TravelTransportMode.values.firstWhere(
+      (m) => m.key == key,
+      orElse: () => TravelTransportMode.bus,
+    );
+  }
+}
+
 class AlarmSettings {
   const AlarmSettings({
     this.alarmDistanceMeters = AppConstants.defaultDistanceMeters,
@@ -14,6 +43,7 @@ class AlarmSettings {
     this.updateManifestUrl = AppConstants.defaultUpdateManifestUrl,
     this.fontScale = 1.0,
     this.themeColorKey = 'cyan',
+    this.transportMode = 'bus',
   });
 
   final int alarmDistanceMeters;
@@ -28,6 +58,10 @@ class AlarmSettings {
   final String updateManifestUrl;
   final double fontScale;
   final String themeColorKey;
+  final String transportMode;
+
+  TravelTransportMode get transportModeEnum =>
+      TravelTransportMode.fromKey(transportMode);
 
   AlarmSettings copyWith({
     int? alarmDistanceMeters,
@@ -42,6 +76,7 @@ class AlarmSettings {
     String? updateManifestUrl,
     double? fontScale,
     String? themeColorKey,
+    String? transportMode,
   }) {
     return AlarmSettings(
       alarmDistanceMeters: alarmDistanceMeters ?? this.alarmDistanceMeters,
@@ -57,6 +92,7 @@ class AlarmSettings {
       updateManifestUrl: updateManifestUrl ?? this.updateManifestUrl,
       fontScale: fontScale ?? this.fontScale,
       themeColorKey: themeColorKey ?? this.themeColorKey,
+      transportMode: transportMode ?? this.transportMode,
     );
   }
 
@@ -73,6 +109,7 @@ class AlarmSettings {
         'updateManifestUrl': updateManifestUrl,
         'fontScale': fontScale,
         'themeColorKey': themeColorKey,
+        'transportMode': transportMode,
       };
 
   factory AlarmSettings.fromJson(Map<String, dynamic> json) => AlarmSettings(
@@ -90,5 +127,6 @@ class AlarmSettings {
             (json['updateManifestUrl'] as String?) ?? AppConstants.defaultUpdateManifestUrl,
         fontScale: ((json['fontScale'] as num?)?.toDouble() ?? 1.0).clamp(0.85, 1.35),
         themeColorKey: (json['themeColorKey'] as String?) ?? 'cyan',
+        transportMode: (json['transportMode'] as String?) ?? 'bus',
       );
 }

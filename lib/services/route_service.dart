@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import '../core/constants/app_constants.dart';
+import '../models/alarm_settings.dart';
 import '../models/destination.dart';
 import 'distance_service.dart';
 
@@ -243,13 +244,26 @@ class RouteService {
     required double destLat,
     required double destLon,
     required double recentSpeedMps,
+    TravelTransportMode transportMode = TravelTransportMode.bus,
   }) async {
     if (AppConstants.googleMapsApiKey.isNotEmpty) {
-      final googleRoute = await _fetchGoogleRoutes(originLat, originLon, destLat, destLon);
+      final googleRoute = await _fetchGoogleRoutes(
+        originLat,
+        originLon,
+        destLat,
+        destLon,
+        transportMode: transportMode,
+      );
       if (googleRoute != null) return googleRoute;
     }
 
-    final osrmRoute = await _fetchOsrmRoute(originLat, originLon, destLat, destLon);
+    final osrmRoute = await _fetchOsrmRoute(
+      originLat,
+      originLon,
+      destLat,
+      destLon,
+      transportMode: transportMode,
+    );
     if (osrmRoute != null) return osrmRoute;
 
     // Honest approximate fallback based on live observed speed only
@@ -276,10 +290,28 @@ class RouteService {
     double originLat,
     double originLon,
     double destLat,
-    double destLon,
-  ) async {
+    double destLon, {
+    TravelTransportMode transportMode = TravelTransportMode.bus,
+  }) async {
     try {
       final uri = Uri.https('routes.googleapis.com', '/directions/v2:computeRoutes');
+      final gMode = transportMode.googleTravelMode;
+      final bodyMap = <String, dynamic>{
+        'origin': {
+          'location': {
+            'latLng': {'latitude': originLat, 'longitude': originLon}
+          }
+        },
+        'destination': {
+          'location': {
+            'latLng': {'latitude': destLat, 'longitude': destLon}
+          }
+        },
+        'travelMode': gMode,
+      };
+      if (gMode == 'DRIVE' || gMode == 'TWO_WHEELER') {
+        bodyMap['routingPreference'] = 'TRAFFIC_AWARE';
+      }
       final res = await _client
           .post(
             uri,
@@ -289,20 +321,7 @@ class RouteService {
               'X-Goog-FieldMask':
                   'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline,routes.legs.steps.navigationInstruction,routes.legs.steps.distanceMeters',
             },
-            body: jsonEncode({
-              'origin': {
-                'location': {
-                  'latLng': {'latitude': originLat, 'longitude': originLon}
-                }
-              },
-              'destination': {
-                'location': {
-                  'latLng': {'latitude': destLat, 'longitude': destLon}
-                }
-              },
-              'travelMode': 'DRIVE',
-              'routingPreference': 'TRAFFIC_AWARE',
-            }),
+            body: jsonEncode(bodyMap),
           )
           .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
@@ -358,11 +377,13 @@ class RouteService {
     double originLat,
     double originLon,
     double destLat,
-    double destLon,
-  ) async {
+    double destLon, {
+    TravelTransportMode transportMode = TravelTransportMode.bus,
+  }) async {
     try {
+      final profile = transportMode.osrmProfile;
       final uri = Uri.parse(
-        'https://router.project-osrm.org/route/v1/driving/$originLon,$originLat;$destLon,$destLat?overview=full&geometries=geojson&steps=true',
+        'https://router.project-osrm.org/route/v1/$profile/$originLon,$originLat;$destLon,$destLat?overview=full&geometries=geojson&steps=true',
       );
       final res = await _client.get(uri).timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
@@ -371,7 +392,8 @@ class RouteService {
       if (routes.isEmpty) return null;
       final route = routes.first as Map<String, dynamic>;
       final dist = (route['distance'] as num).toDouble();
-      final dur = (route['duration'] as num).round();
+      final rawDur = (route['duration'] as num).toDouble();
+      final adjustedDur = (rawDur * transportMode.osrmTrafficFactor).round();
       final coords = ((route['geometry'] as Map<String, dynamic>)['coordinates'] as List<dynamic>)
           .map((c) {
         final pair = c as List<dynamic>;
@@ -399,9 +421,9 @@ class RouteService {
 
       return RouteEstimate(
         distanceMeters: dist,
-        durationSeconds: dur,
+        durationSeconds: adjustedDur,
         isExactRoute: true,
-        sourceLabel: 'Road Route Estimate',
+        sourceLabel: 'Estimated Route (${transportMode.label})',
         polylinePoints: coords,
         primaryInstruction: primaryInstr,
         nextInstruction: nextInstr,

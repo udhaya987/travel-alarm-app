@@ -34,7 +34,7 @@ class NotificationService {
   Future<void> initialize() async {
     if (_initialized || kIsWeb) return;
 
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('@drawable/ic_stat_arrivio');
     const initSettings = InitializationSettings(android: androidInit);
     await _plugin.initialize(
       initSettings,
@@ -162,6 +162,7 @@ class NotificationService {
       progress: progressPercent.clamp(0, 100),
       category: AndroidNotificationCategory.navigation,
       visibility: NotificationVisibility.public,
+      icon: '@drawable/ic_stat_arrivio',
       actions: const [
         AndroidNotificationAction(
           'exit_nav',

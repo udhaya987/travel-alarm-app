@@ -74,7 +74,7 @@ object NavigationNotificationHelper {
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_arrivio)
             .setContentTitle(instruction)
             .setContentText(metaLine)
             .setCustomContentView(collapsedView)

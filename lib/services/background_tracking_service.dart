@@ -131,6 +131,7 @@ void onStart(ServiceInstance service) async {
   int progressPercent = 0;
   double? initialDistanceMeters;
   int? latestEtaMinutes;
+  int lastUiSyncEpochMs = 0;
   String toneId = AppConstants.defaultToneId;
   bool soundEnabled = true;
   bool vibrationEnabled = true;
@@ -213,29 +214,33 @@ void onStart(ServiceInstance service) async {
 
         if (service is AndroidServiceInstance) {
           if (await service.isForegroundService()) {
-            final speedMps = pos.speed;
-            String title;
-            String content;
-            if (!eval.accuracyAccepted) {
-              title = currentInstruction ?? 'Heading to $destName';
-              content = 'Weak GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
-            } else if (latestEtaMinutes != null || speedMps >= 1.0) {
-              final etaMins = latestEtaMinutes ??
-                  ((eval.distanceMeters / speedMps) / 60.0).ceil().clamp(1, 999);
-              final etaClock = DistanceFormatter.formatEtaClock(
-                DateTime.now().add(Duration(minutes: etaMins)),
+            final uiStale =
+                DateTime.now().millisecondsSinceEpoch - lastUiSyncEpochMs > 12000;
+            if (uiStale) {
+              final speedMps = pos.speed;
+              String title;
+              String content;
+              if (!eval.accuracyAccepted) {
+                title = currentInstruction ?? 'Heading to $destName';
+                content = 'Weak GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
+              } else if (latestEtaMinutes != null || speedMps >= 1.0) {
+                final etaMins = latestEtaMinutes ??
+                    ((eval.distanceMeters / speedMps) / 60.0).ceil().clamp(1, 999);
+                final etaClock = DistanceFormatter.formatEtaClock(
+                  DateTime.now().add(Duration(minutes: etaMins)),
+                );
+                title = currentInstruction ?? '$formattedDist • ${DistanceFormatter.formatDurationMinutes(etaMins)} to $destName';
+                content = '$destName • $formattedDist • ETA $etaClock';
+              } else {
+                title = currentInstruction ?? '$formattedDist to $destName';
+                content = '$destName • Live GPS (±${pos.accuracy.round()}m) • Wake at $radiusLabel';
+              }
+              await NotificationService.instance.showOngoingNavigationNotification(
+                title: title,
+                body: content,
+                progressPercent: progressPercent,
               );
-              title = currentInstruction ?? '$formattedDist • ${DistanceFormatter.formatDurationMinutes(etaMins)} to $destName';
-              content = '$destName • $formattedDist • ETA $etaClock';
-            } else {
-              title = currentInstruction ?? '$formattedDist to $destName';
-              content = '$destName • Live GPS (±${pos.accuracy.round()}m) • Wake at $radiusLabel';
             }
-            await NotificationService.instance.showOngoingNavigationNotification(
-              title: title,
-              body: content,
-              progressPercent: progressPercent,
-            );
           }
         }
 
@@ -270,6 +275,7 @@ void onStart(ServiceInstance service) async {
 
   service.on('updateNavigationInfo').listen((event) {
     if (event == null) return;
+    lastUiSyncEpochMs = DateTime.now().millisecondsSinceEpoch;
     final instr = event['instruction'] as String?;
     if (instr != null && instr.trim().isNotEmpty) {
       currentInstruction = instr.trim();

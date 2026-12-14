@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
+import '../../models/alarm_settings.dart';
 import '../../state/app_state.dart';
 import '../../widgets/custom_buttons.dart';
 import '../destination/alarm_distance_screen.dart';
@@ -21,12 +22,13 @@ class JourneyConfirmationScreen extends StatelessWidget {
 
         final roadMeters = state.liveRoadDistanceMeters ?? state.remainingDistanceMeters;
         final directMeters = state.remainingDistanceMeters;
-        final etaMinutes = route?.etaMinutes;
+        final etaMinutes = state.liveEtaMinutes;
         final etaDuration = etaMinutes != null
             ? DistanceFormatter.formatDurationMinutes(etaMinutes)
             : 'Calculating...';
-        final etaClock = route?.estimatedArrival != null
-            ? DistanceFormatter.formatEtaClock(route!.estimatedArrival!)
+        final arrival = state.liveEstimatedArrival;
+        final etaClock = arrival != null
+            ? DistanceFormatter.formatEtaClock(arrival)
             : '--:--';
 
         return Scaffold(
@@ -76,6 +78,32 @@ class JourneyConfirmationScreen extends StatelessWidget {
                         ),
                         child: const Text('Edit'),
                       ),
+                    ),
+                    const Divider(height: 24, color: AppColors.lavenderBorder),
+                    const Text(
+                      'Transport Mode',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: TravelTransportMode.values.map((mode) {
+                        final selected = state.settings.transportMode == mode.key;
+                        return ChoiceChip(
+                          label: Text(mode.label),
+                          selected: selected,
+                          selectedColor: AppColors.primary,
+                          labelStyle: TextStyle(
+                            color: selected ? Colors.white : AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                          onSelected: (_) => state.updateSettings(
+                            state.settings.copyWith(transportMode: mode.key),
+                          ),
+                        );
+                      }).toList(),
                     ),
                   ],
                 ),

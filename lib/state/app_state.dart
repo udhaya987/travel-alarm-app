@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/distance_formatter.dart';
 import '../models/alarm_settings.dart';
@@ -87,6 +88,7 @@ class AppState extends ChangeNotifier {
   Position? _lastRouteOrigin;
   double? _straightLineAtLastRoute;
   double? _routeMatchedRemainingMeters;
+  double? _smoothedSpeedMps;
   bool _isOffRoute = false;
   Timer? _snoozeTimer;
   Timer? _backgroundUpdateTimer;
@@ -108,6 +110,37 @@ class AppState extends ChangeNotifier {
   StreamSubscription<Map<String, dynamic>?>? _bgAlarmSub;
 
   bool get isOffRoute => _isOffRoute;
+
+  bool get isSpeedLowAccuracy {
+    final pos = _currentPosition;
+    if (pos == null || _gpsSignalLost) return false;
+    return pos.accuracy > AppConstants.maxAcceptableGpsAccuracyMeters;
+  }
+
+  int? get liveSpeedKmh {
+    final pos = _currentPosition;
+    if (pos == null || _gpsSignalLost) return null;
+    if (DateTime.now().difference(pos.timestamp).inSeconds > 15) return null;
+    if (pos.accuracy > AppConstants.maxAcceptableGpsAccuracyMeters) return null;
+    final s = _smoothedSpeedMps;
+    if (s == null || s.isNaN || s.isInfinite || s < 0) return null;
+    return (s * 3.6).round();
+  }
+
+  void _updateSmoothedSpeed(Position pos) {
+    if (pos.accuracy > AppConstants.maxAcceptableGpsAccuracyMeters) return;
+    if (DateTime.now().difference(pos.timestamp).inSeconds > 15) return;
+    final raw = pos.speed;
+    if (raw.isNaN || raw.isInfinite || raw < 0 || raw > 55.0) return;
+    final clean = raw < 0.7 ? 0.0 : raw;
+    if (_smoothedSpeedMps == null) {
+      _smoothedSpeedMps = clean;
+    } else if (clean == 0.0 && _smoothedSpeedMps! < 1.5) {
+      _smoothedSpeedMps = 0.0;
+    } else {
+      _smoothedSpeedMps = 0.45 * clean + 0.55 * _smoothedSpeedMps!;
+    }
+  }
 
   bool get isRouteOutdated {
     final fetched = _routeEstimate?.fetchedAt;
@@ -342,9 +375,13 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> updateSettings(AlarmSettings updated) async {
+    final modeChanged = updated.transportMode != _settings.transportMode;
     _settings = updated;
     AppColors.applyThemeColor(updated.themeColorKey);
     await _storage.saveSettings(updated);
+    if (modeChanged && _selectedDestination != null) {
+      unawaited(refreshRouteEstimate());
+    }
     notifyListeners();
   }
 
@@ -410,7 +447,8 @@ class AppState extends ChangeNotifier {
       originLon: pos.longitude,
       destLat: dest.latitude,
       destLon: dest.longitude,
-      recentSpeedMps: pos.speed,
+      recentSpeedMps: _smoothedSpeedMps ?? pos.speed,
+      transportMode: _settings.transportModeEnum,
     );
     _lastRouteRefresh = DateTime.now();
     _lastRouteOrigin = pos;
@@ -567,6 +605,7 @@ class AppState extends ChangeNotifier {
           return;
         }
         _currentPosition = pos;
+        _updateSmoothedSpeed(pos);
         _gpsSignalLost = false;
         _gpsError = null;
 
@@ -717,6 +756,7 @@ class AppState extends ChangeNotifier {
     _journeyStartedAt = null;
     _initialDistanceMeters = null;
     _initialRoadDistanceMeters = null;
+    _smoothedSpeedMps = null;
     _consecutiveInsideCount = 0;
     notifyListeners();
 

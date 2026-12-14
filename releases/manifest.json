@@ -1,16 +1,17 @@
 {
   "app_name": "Arrivio",
-  "latest_version": "1.7.1",
-  "build_number": 19,
+  "latest_version": "1.8.0",
+  "build_number": 20,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-14",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "3d7eaa0115682c74accfcd3c4b59b37ca8e1dce7270b9e050763084c1d3c9f69",
+  "sha256": "b1f050ccae8b41ff1f900e5eeefe2d50c246b172d590b4e0dc67fed687437c17",
   "file_size": "54.1 MB",
   "force_update": false,
   "release_notes": [
-    "Added periodic background update checks (every 6 hours and on internet reconnection)",
-    "Added native Android App Updates notification when a new release is available",
-    "Includes route-matched distance/ETA & Google Maps-style ongoing navigation notification"
+    "Fixed Android status-bar notification icon with monochrome Arrivio pin+clock vector (ic_stat_arrivio)",
+    "Eliminated notification style switching between background isolate and UI isolate",
+    "Fixed speedometer to use validated, EMA-smoothed GPS speed with 0 km/h stationary dead-zone and low-accuracy guard",
+    "Added transport-mode routing & realistic ETA (Bus, Car, Train, Bike, Walk) synchronized across map, screen, and notification"
   ]
 }
