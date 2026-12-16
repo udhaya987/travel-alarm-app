@@ -22,6 +22,12 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _checkingUpdates = false;
 
+  @override
+  void initState() {
+    super.initState();
+    AlarmService.instance.refreshBluetoothAudioStatus();
+  }
+
   Future<void> _checkUpdates(AppState state) async {
     setState(() => _checkingUpdates = true);
     final res = await state.checkForUpdates();
@@ -141,6 +147,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ],
                       ),
+                    ),
+                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    ValueListenableBuilder<BluetoothAudioStatus>(
+                      valueListenable: AlarmService.instance.bluetoothStatusNotifier,
+                      builder: (context, bt, _) {
+                        final statusLine = bt.hasAudioOutput
+                            ? 'Bluetooth Connected – ${bt.deviceName}'
+                            : 'Bluetooth Disconnected – Phone Speaker';
+                        final outputLine = bt.hasAudioOutput
+                            ? 'Alarm Output – Bluetooth'
+                            : 'Alarm Output – Phone Speaker';
+                        return ListTile(
+                          leading: Icon(
+                            bt.hasAudioOutput
+                                ? Icons.bluetooth_audio_rounded
+                                : Icons.volume_up_rounded,
+                            color: bt.hasAudioOutput
+                                ? AppColors.primary
+                                : AppColors.textSecondary,
+                          ),
+                          title: const Text('Alarm Output'),
+                          subtitle: Text('$statusLine\n$outputLine'),
+                          isThreeLine: true,
+                          trailing: IconButton(
+                            tooltip: 'Refresh Audio Output',
+                            icon: const Icon(Icons.refresh_rounded, size: 20),
+                            onPressed: () =>
+                                AlarmService.instance.refreshBluetoothAudioStatus(),
+                          ),
+                        );
+                      },
                     ),
                     const Divider(height: 1, color: AppColors.lavenderBorder),
                     ListTile(

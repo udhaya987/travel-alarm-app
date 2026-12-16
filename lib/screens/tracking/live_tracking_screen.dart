@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../models/journey.dart';
+import '../../services/alarm_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/route_service.dart';
 import '../../state/app_state.dart';
@@ -37,6 +38,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      AlarmService.instance.refreshBluetoothAudioStatus();
       final pending = await NotificationService.instance.consumePendingExitRequest();
       if (pending && mounted && !_exitDialogOpen) {
         await _confirmStopTracking(context, context.read<AppState>());
@@ -558,6 +560,45 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
+                          ValueListenableBuilder<BluetoothAudioStatus>(
+                            valueListenable: AlarmService.instance.bluetoothStatusNotifier,
+                            builder: (context, bt, _) {
+                              final label = bt.hasAudioOutput
+                                  ? 'Bluetooth Connected – ${bt.deviceName} • Alarm Output – Bluetooth'
+                                  : 'Bluetooth Disconnected – Phone Speaker • Alarm Output – Phone Speaker';
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      bt.hasAudioOutput
+                                          ? Icons.bluetooth_audio_rounded
+                                          : Icons.volume_up_rounded,
+                                      size: 15,
+                                      color: bt.hasAudioOutput
+                                          ? AppColors.primaryDark
+                                          : AppColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: bt.hasAudioOutput
+                                              ? AppColors.primaryDark
+                                              : AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                           Wrap(
                             spacing: 12,
                             runSpacing: 4,

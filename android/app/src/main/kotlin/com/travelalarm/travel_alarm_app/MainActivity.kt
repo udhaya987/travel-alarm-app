@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -18,6 +21,8 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var navChannel: MethodChannel? = null
+    private var audioChannel: MethodChannel? = null
+    private var audioDeviceCallback: AudioDeviceCallback? = null
     private var pendingExitRequest = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,16 +53,21 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 "speak" -> {
                     val text = call.argument<String>("text")
                         ?: "Wake up! Your destination is approaching!"
+                    val useBluetoothMedia = call.argument<Boolean>("useBluetoothMedia") ?: false
                     if (ttsReady) {
                         val attrs = AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setUsage(
+                                if (useBluetoothMedia) AudioAttributes.USAGE_MEDIA
+                                else AudioAttributes.USAGE_ALARM
+                            )
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                         tts?.setAudioAttributes(attrs)
                         val params = Bundle().apply {
                             putInt(
                                 TextToSpeech.Engine.KEY_PARAM_STREAM,
-                                AudioManager.STREAM_ALARM
+                                if (useBluetoothMedia) AudioManager.STREAM_MUSIC
+                                else AudioManager.STREAM_ALARM
                             )
                         }
                         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "travel_alarm_tts")
@@ -72,17 +82,20 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        MethodChannel(
+        audioChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.travelalarm.travel_alarm_app/audio"
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "getBluetoothAudioStatus" -> {
-                    result.success(detectBluetoothAudioOutput())
+        ).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getBluetoothAudioStatus" -> {
+                        result.success(detectBluetoothAudioOutput())
+                    }
+                    else -> result.notImplemented()
                 }
-                else -> result.notImplemented()
             }
         }
+        registerAudioDeviceWatcher()
 
         navChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -155,7 +168,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 "deviceName" to if (a2dpOn || scoOn) "Bluetooth Audio" else "",
                 "isBleAudio" to false,
                 "profileType" to if (a2dpOn) "A2DP" else if (scoOn) "SCO" else "none",
-                "speakerActive" to true
+                "speakerActive" to !(a2dpOn || scoOn)
             )
         }
 
@@ -186,7 +199,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                     "deviceName" to if (name.isNotEmpty()) name else "Bluetooth Audio Device",
                     "isBleAudio" to isBleAudio,
                     "profileType" to profile,
-                    "speakerActive" to true
+                    "speakerActive" to false
                 )
             }
         }
@@ -200,6 +213,23 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         )
     }
 
+    private fun registerAudioDeviceWatcher() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        audioDeviceCallback?.let { audioManager.unregisterAudioDeviceCallback(it) }
+        val callback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                audioChannel?.invokeMethod("onBluetoothAudioChanged", detectBluetoothAudioOutput())
+            }
+
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                audioChannel?.invokeMethod("onBluetoothAudioChanged", detectBluetoothAudioOutput())
+            }
+        }
+        audioDeviceCallback = callback
+        audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
+    }
+
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             tts?.language = Locale.US
@@ -209,6 +239,11 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            audioDeviceCallback?.let { audioManager?.unregisterAudioDeviceCallback(it) }
+            audioDeviceCallback = null
+        }
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()

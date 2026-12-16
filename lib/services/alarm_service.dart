@@ -35,6 +35,14 @@ class AlarmService {
         playingToneNotifier.value = null;
       }
     });
+    _audioChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onBluetoothAudioChanged' && call.arguments is Map) {
+        final raw = Map<String, dynamic>.from(call.arguments as Map);
+        final status = _statusFromMap(raw);
+        bluetoothStatusNotifier.value = status;
+        await _handleBluetoothRouteChange(status);
+      }
+    });
   }
 
   static final AlarmService instance = AlarmService._();
@@ -47,15 +55,33 @@ class AlarmService {
   final AudioPlayer _player = AudioPlayer();
   final AudioPlayer _btMediaPlayer = AudioPlayer();
   final ValueNotifier<String?> playingToneNotifier = ValueNotifier<String?>(null);
+  final ValueNotifier<BluetoothAudioStatus> bluetoothStatusNotifier =
+      ValueNotifier<BluetoothAudioStatus>(BluetoothAudioStatus.none);
 
   Timer? _vibrationTimer;
   Timer? _rampTimer;
   Timer? _voiceTimer;
   Timer? _previewStopTimer;
+  Timer? _btWatchdogTimer;
   bool _isPlaying = false;
   bool _isPreview = false;
+  bool _activeSoundEnabled = true;
+  bool _activeRouteIsBluetooth = false;
+  bool _isSwitchingRoute = false;
+  String _activeToneId = AppConstants.defaultToneId;
+  double _currentVolume = 0.85;
 
   bool get isPlaying => _isPlaying;
+  bool get isBluetoothRouteActive => _activeRouteIsBluetooth;
+
+  BluetoothAudioStatus _statusFromMap(Map<String, dynamic> raw) {
+    return BluetoothAudioStatus(
+      hasAudioOutput: (raw['hasAudioOutput'] as bool?) ?? false,
+      deviceName: (raw['deviceName'] as String?) ?? '',
+      isBleAudio: (raw['isBleAudio'] as bool?) ?? false,
+      profileType: (raw['profileType'] as String?) ?? 'none',
+    );
+  }
 
   Future<BluetoothAudioStatus> getBluetoothAudioStatus() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
@@ -64,16 +90,15 @@ class AlarmService {
     try {
       final raw = await _audioChannel.invokeMapMethod<String, dynamic>('getBluetoothAudioStatus');
       if (raw == null) return BluetoothAudioStatus.none;
-      return BluetoothAudioStatus(
-        hasAudioOutput: (raw['hasAudioOutput'] as bool?) ?? false,
-        deviceName: (raw['deviceName'] as String?) ?? '',
-        isBleAudio: (raw['isBleAudio'] as bool?) ?? false,
-        profileType: (raw['profileType'] as String?) ?? 'none',
-      );
+      final status = _statusFromMap(raw);
+      bluetoothStatusNotifier.value = status;
+      return status;
     } catch (_) {
       return BluetoothAudioStatus.none;
     }
   }
+
+  Future<BluetoothAudioStatus> refreshBluetoothAudioStatus() => getBluetoothAudioStatus();
 
   Future<void> _configureAlarmAudioContext() async {
     try {
@@ -95,7 +120,7 @@ class AlarmService {
             stayAwake: true,
             contentType: AndroidContentType.sonification,
             usageType: AndroidUsageType.media,
-            audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+            audioFocus: AndroidAudioFocus.gainTransient,
           ),
         ),
       );
@@ -119,11 +144,15 @@ class AlarmService {
     if (_isPlaying) return;
     _isPreview = false;
     _isPlaying = true;
+    _activeToneId = resolvedId;
+    _activeSoundEnabled = soundEnabled;
+    _currentVolume = volume.clamp(0.15, 1.0);
     playingToneNotifier.value = resolvedId;
     await _configureAlarmAudioContext();
 
     if (soundEnabled) {
-      await _playProgressiveAlarm(resolvedId, volume.clamp(0.15, 1.0));
+      await _playProgressiveAlarm(resolvedId, _currentVolume);
+      _startBluetoothWatchdog();
     }
 
     if (vibrationEnabled) {
@@ -193,6 +222,11 @@ class AlarmService {
     _rampTimer = null;
     _voiceTimer?.cancel();
     _voiceTimer = null;
+    _btWatchdogTimer?.cancel();
+    _btWatchdogTimer = null;
+    _activeSoundEnabled = false;
+    _activeRouteIsBluetooth = false;
+    _isSwitchingRoute = false;
     try {
       await _player.stop();
     } catch (_) {}
@@ -222,9 +256,13 @@ class AlarmService {
       step++;
       final fraction = (step / totalSteps).clamp(0.0, 1.0);
       final currentVol = startVol + (targetVolume - startVol) * fraction;
+      _currentVolume = currentVol;
       try {
-        await _player.setVolume(currentVol);
-        await _btMediaPlayer.setVolume((currentVol * 0.75).clamp(0.15, 0.85));
+        if (_activeRouteIsBluetooth) {
+          await _btMediaPlayer.setVolume(currentVol);
+        } else {
+          await _player.setVolume(currentVol);
+        }
       } catch (_) {}
       if (step >= totalSteps) {
         timer.cancel();
@@ -238,18 +276,74 @@ class AlarmService {
     bool loop = true,
   }) async {
     final resolvedId = AppConstants.resolveToneId(toneId);
+    _activeToneId = resolvedId;
+    _currentVolume = volume;
     try {
-      await _player.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
-      await _player.setVolume(volume);
-      await _player.play(AssetSource('sounds/$resolvedId.wav'));
-
-      final bt = await getBluetoothAudioStatus();
+      final bt = await refreshBluetoothAudioStatus();
+      _activeRouteIsBluetooth = bt.hasAudioOutput;
       if (bt.hasAudioOutput) {
+        // Exclusive Bluetooth-only output: ensure built-in phone speaker player is stopped
+        await _player.stop();
         await _btMediaPlayer.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
-        await _btMediaPlayer.setVolume((volume * 0.75).clamp(0.15, 0.85));
+        await _btMediaPlayer.setVolume(volume);
         await _btMediaPlayer.play(AssetSource('sounds/$resolvedId.wav'));
+      } else {
+        // Phone speaker fallback when no Bluetooth audio output device is connected
+        await _btMediaPlayer.stop();
+        await _player.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
+        await _player.setVolume(volume);
+        await _player.play(AssetSource('sounds/$resolvedId.wav'));
       }
     } catch (_) {}
+  }
+
+  void _startBluetoothWatchdog() {
+    _btWatchdogTimer?.cancel();
+    _btWatchdogTimer = Timer.periodic(const Duration(milliseconds: 1500), (timer) async {
+      if (!_isPlaying || _isPreview || !_activeSoundEnabled) {
+        timer.cancel();
+        return;
+      }
+      final bt = await refreshBluetoothAudioStatus();
+      await _handleBluetoothRouteChange(bt);
+    });
+  }
+
+  Future<void> _handleBluetoothRouteChange(BluetoothAudioStatus observed) async {
+    if (!_isPlaying || _isPreview || !_activeSoundEnabled || _isSwitchingRoute) {
+      return;
+    }
+    if (observed.hasAudioOutput == _activeRouteIsBluetooth) {
+      return;
+    }
+    _isSwitchingRoute = true;
+    try {
+      // 1. Stop current alarm playback immediately on disconnect/route change
+      await _btMediaPlayer.stop();
+      await _player.stop();
+      try {
+        await _ttsChannel.invokeMethod('stop');
+      } catch (_) {}
+
+      // 2. Re-check whether another Bluetooth audio device is available
+      final verified = await getBluetoothAudioStatus();
+      if (!_isPlaying) return;
+      _activeRouteIsBluetooth = verified.hasAudioOutput;
+
+      // 3. Resume exclusively on verified Bluetooth device or fallback to phone speaker
+      if (verified.hasAudioOutput) {
+        await _btMediaPlayer.setReleaseMode(ReleaseMode.loop);
+        await _btMediaPlayer.setVolume(_currentVolume);
+        await _btMediaPlayer.play(AssetSource('sounds/$_activeToneId.wav'));
+      } else {
+        await _player.setReleaseMode(ReleaseMode.loop);
+        await _player.setVolume(_currentVolume);
+        await _player.play(AssetSource('sounds/$_activeToneId.wav'));
+      }
+    } catch (_) {
+    } finally {
+      _isSwitchingRoute = false;
+    }
   }
 
   void _startVoiceLoop(String? destinationName) {
@@ -269,7 +363,10 @@ class AlarmService {
         ? 'Wake up! Your destination is approaching!'
         : 'Wake up! $destinationName is approaching!';
     try {
-      await _ttsChannel.invokeMethod('speak', {'text': text});
+      await _ttsChannel.invokeMethod('speak', {
+        'text': text,
+        'useBluetoothMedia': _activeRouteIsBluetooth,
+      });
     } catch (_) {}
   }
 
