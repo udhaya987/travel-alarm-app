@@ -5,6 +5,7 @@ import '../../core/utils/distance_formatter.dart';
 import '../../models/alarm_settings.dart';
 import '../../services/route_service.dart';
 import '../../state/app_state.dart';
+import '../../widgets/arrivio_card.dart';
 import '../../widgets/custom_buttons.dart';
 import '../destination/alarm_distance_screen.dart';
 import '../destination/destination_search_screen.dart';
@@ -37,13 +38,8 @@ class JourneyConfirmationScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Container(
+              ArrivioCard(
                 padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppColors.lavenderBorder),
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -92,6 +88,13 @@ class JourneyConfirmationScreen extends StatelessWidget {
                       children: TravelTransportMode.values.map((mode) {
                         final selected = state.settings.transportMode == mode.key;
                         return ChoiceChip(
+                          avatar: Icon(
+                            mode == TravelTransportMode.twoWheeler
+                                ? Icons.two_wheeler_rounded
+                                : Icons.directions_car_rounded,
+                            size: 16,
+                            color: selected ? Colors.white : AppColors.primaryDark,
+                          ),
                           label: Text(mode.label),
                           selected: selected,
                           selectedColor: AppColors.primary,

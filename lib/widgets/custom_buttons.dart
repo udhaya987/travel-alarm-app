@@ -18,30 +18,26 @@ class PrimaryPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    final useGradient = backgroundColor == null && enabled;
+    final fillColor = enabled
+        ? (backgroundColor ?? AppColors.primary)
+        : AppColors.lavenderBorder;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(999),
         child: Ink(
-          height: 56,
+          height: 54,
           width: double.infinity,
           decoration: BoxDecoration(
-            gradient: useGradient ? AppColors.primaryGradient : null,
-            color: useGradient
-                ? null
-                : (enabled
-                    ? (backgroundColor ?? AppColors.primary)
-                    : AppColors.lavenderBorder),
+            color: fillColor,
             borderRadius: BorderRadius.circular(999),
             boxShadow: enabled
-                ? [
+                ? const [
                     BoxShadow(
-                      color: (backgroundColor ?? AppColors.primary)
-                          .withValues(alpha: 0.24),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
+                      color: Color(0x180F172A),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
                     ),
                   ]
                 : null,
