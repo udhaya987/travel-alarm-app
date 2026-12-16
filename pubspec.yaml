@@ -1,7 +1,7 @@
 name: travel_alarm_app
 description: "Travel Alarm - Never Miss Your Destination. GPS-driven destination wake-up alarm."
 publish_to: 'none'
-version: 1.9.4+25
+version: 1.9.5+26
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -9,7 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
   provider: ^6.1.2
   shared_preferences: ^2.3.3
   geolocator: ^13.0.2

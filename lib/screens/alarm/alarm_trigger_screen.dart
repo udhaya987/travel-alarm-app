@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../state/app_state.dart';
 import '../../widgets/custom_buttons.dart';
+import '../../widgets/travel_alarm_logo.dart';
 
 class AlarmTriggerScreen extends StatelessWidget {
   const AlarmTriggerScreen({super.key});
@@ -27,20 +28,27 @@ class AlarmTriggerScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
                         color: AppColors.lavenderContainer,
                         borderRadius: BorderRadius.circular(30),
                         border: Border.all(color: AppColors.primary),
                       ),
-                      child: Text(
-                        'DESTINATION WAKE-UP ALARM',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryDark,
-                          letterSpacing: 0.8,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const TravelAlarmLogo(size: 24, showBackground: false),
+                          const SizedBox(width: 8),
+                          Text(
+                            'ARRIVIO • WAKE-UP ALARM',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primaryDark,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const Spacer(),

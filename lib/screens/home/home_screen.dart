@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
+import '../../models/alarm_settings.dart';
 import '../../models/destination.dart';
 import '../../models/journey.dart';
 import '../../services/location_service.dart';
 import '../../state/app_state.dart';
+import '../../widgets/arrivio_card.dart';
 import '../../widgets/custom_buttons.dart';
 import '../../widgets/destination_cards.dart';
 import '../../widgets/distance_selector.dart';
@@ -306,19 +308,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ),
                           ],
                         ),
+                        if (selected != null) ...[
+                          const SizedBox(height: 12),
+                          InkWell(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const MapSelectionScreen()),
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: AppColors.paleBlue,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.lavenderBorder),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.pin_drop_rounded, size: 18, color: AppColors.primaryDark),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '${selected.latitude.toStringAsFixed(4)}, ${selected.longitude.toStringAsFixed(4)} • Tap to adjust on map',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.primaryDark,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.primaryDark),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
 
-                  // Quick Alarm Distance Selector Card
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: AppColors.lavenderBorder),
-                    ),
+                  // Quick Alarm Distance & Travel Mode Card
+                  ArrivioCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -345,6 +377,57 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               state.settings.copyWith(alarmDistanceMeters: meters),
                             );
                           },
+                        ),
+                        const SizedBox(height: 14),
+                        const Divider(height: 1, color: AppColors.lavenderBorder),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Text(
+                              'Travel Mode',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const Spacer(),
+                            ...TravelTransportMode.values.map((mode) {
+                              final isSelected = state.settings.transportModeEnum == mode;
+                              return Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: ChoiceChip(
+                                  avatar: Icon(
+                                    mode == TravelTransportMode.twoWheeler
+                                        ? Icons.two_wheeler_rounded
+                                        : Icons.directions_car_rounded,
+                                    size: 16,
+                                    color: isSelected ? Colors.white : AppColors.primaryDark,
+                                  ),
+                                  label: Text(
+                                    mode == TravelTransportMode.twoWheeler ? 'Bike' : 'Car',
+                                  ),
+                                  selected: isSelected,
+                                  onSelected: (_) {
+                                    state.updateSettings(
+                                      state.settings.copyWith(transportMode: mode.key),
+                                    );
+                                  },
+                                  selectedColor: AppColors.primary,
+                                  backgroundColor: AppColors.paleBlue,
+                                  labelStyle: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                                  ),
+                                  shape: const StadiumBorder(),
+                                  side: BorderSide(
+                                    color: isSelected ? AppColors.primary : AppColors.lavenderBorder,
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
                         ),
                       ],
                     ),
