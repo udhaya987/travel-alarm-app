@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -20,18 +23,29 @@ class LiveTrackingScreen extends StatefulWidget {
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
 }
 
-class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
+class _LiveTrackingScreenState extends State<LiveTrackingScreen>
+    with WidgetsBindingObserver {
+  static const EventChannel _compassChannel =
+      EventChannel('com.travelalarm.travel_alarm_app/compass');
+
   final MapController _mapController = MapController();
   bool _navigatedToAlarm = false;
   bool _autoFollow = true;
+  bool _headingFollowsDevice = true;
   double _currentZoom = 14.5;
+  double _smoothedHeadingDeg = 0.0;
+  bool _hasHeading = false;
+  double _lastAppliedMapRotation = 0.0;
   LatLng? _lastCenteredPos;
   StreamSubscription<void>? _exitNavSub;
+  StreamSubscription<dynamic>? _compassSub;
   bool _exitDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startCompassStream();
     _exitNavSub = NotificationService.instance.onExitNavigationRequested.listen((_) {
       if (mounted && !_exitDialogOpen) {
         _confirmStopTracking(context, context.read<AppState>());
@@ -47,7 +61,77 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startCompassStream();
+    } else if (state == AppLifecycleState.paused) {
+      _compassSub?.cancel();
+      _compassSub = null;
+    }
+  }
+
+  void _startCompassStream() {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    _compassSub?.cancel();
+    _compassSub = _compassChannel.receiveBroadcastStream().listen(
+      (dynamic event) {
+        if (!mounted || event is! Map) return;
+        final heading = (event['heading'] as num?)?.toDouble();
+        final accuracy = (event['accuracy'] as num?)?.toInt() ?? 3;
+        // Reject unreliable magnetometer readings (SENSOR_STATUS_UNRELIABLE == 0)
+        if (heading == null || accuracy == 0) return;
+
+        final pos = context.read<AppState>().currentPosition;
+        final useGpsBearing = pos != null &&
+            pos.speed >= 2.0 &&
+            pos.accuracy <= 50.0 &&
+            pos.heading >= 0 &&
+            pos.headingAccuracy > 0 &&
+            pos.headingAccuracy <= 45.0;
+        if (useGpsBearing) return;
+
+        _applyHeadingUpdate(heading);
+      },
+      onError: (_) {},
+      cancelOnError: false,
+    );
+  }
+
+  double _shortestAngleDelta(double from, double to) {
+    return ((to - from + 540.0) % 360.0) - 180.0;
+  }
+
+  void _applyHeadingUpdate(double rawHeadingDeg) {
+    final normalized = (rawHeadingDeg % 360.0 + 360.0) % 360.0;
+    if (!_hasHeading) {
+      _hasHeading = true;
+      _smoothedHeadingDeg = normalized;
+    } else {
+      final delta = _shortestAngleDelta(_smoothedHeadingDeg, normalized);
+      if (delta.abs() < 1.5) return;
+      _smoothedHeadingDeg = ((_smoothedHeadingDeg + delta * 0.24) % 360.0 + 360.0) % 360.0;
+    }
+
+    if (_headingFollowsDevice && _autoFollow) {
+      final targetRot = -_smoothedHeadingDeg;
+      final rotDelta = _shortestAngleDelta(_lastAppliedMapRotation, targetRot).abs();
+      if (rotDelta >= 1.5) {
+        _lastAppliedMapRotation = targetRot;
+        try {
+          _mapController.rotate(targetRot);
+        } catch (_) {}
+      }
+    }
+
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _compassSub?.cancel();
     _exitNavSub?.cancel();
     super.dispose();
   }
@@ -151,12 +235,26 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 ? LatLng(dest.latitude, dest.longitude)
                 : const LatLng(13.0827, 80.2707));
 
+        if (pos != null &&
+            pos.speed >= 2.0 &&
+            pos.accuracy <= 50.0 &&
+            pos.heading >= 0 &&
+            pos.headingAccuracy > 0 &&
+            pos.headingAccuracy <= 45.0) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _applyHeadingUpdate(pos.heading);
+          });
+        }
+
         if (_autoFollow && userLatLng != null && _lastCenteredPos != userLatLng) {
           _lastCenteredPos = userLatLng;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _autoFollow) {
               try {
                 _mapController.move(userLatLng, _currentZoom);
+                if (_headingFollowsDevice && _hasHeading) {
+                  _mapController.rotate(-_smoothedHeadingDeg);
+                }
               } catch (_) {}
             }
           });
@@ -245,10 +343,15 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Icons.navigation_rounded,
-                                color: Color(0xFF29B6D8),
-                                size: 24,
+                              child: Transform.rotate(
+                                angle: _headingFollowsDevice
+                                    ? 0.0
+                                    : (_smoothedHeadingDeg * math.pi / 180.0),
+                                child: const Icon(
+                                  Icons.navigation_rounded,
+                                  color: Color(0xFF29B6D8),
+                                  size: 24,
+                                ),
                               ),
                             ),
                           ),
@@ -373,9 +476,22 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   child: Column(
                     children: [
                       _mapCircleButton(
-                        tooltip: 'Reset Compass North',
+                        tooltip: _headingFollowsDevice
+                            ? 'Switch to North-Up'
+                            : 'Follow Heading (Course-Up)',
                         icon: Icons.explore_rounded,
-                        onTap: () => _mapController.rotate(0),
+                        highlighted: _headingFollowsDevice,
+                        onTap: () {
+                          setState(() => _headingFollowsDevice = !_headingFollowsDevice);
+                          if (_headingFollowsDevice && _hasHeading) {
+                            final target = -_smoothedHeadingDeg;
+                            _lastAppliedMapRotation = target;
+                            _mapController.rotate(target);
+                          } else {
+                            _lastAppliedMapRotation = 0.0;
+                            _mapController.rotate(0);
+                          }
+                        },
                       ),
                       const SizedBox(height: 8),
                       _mapCircleButton(

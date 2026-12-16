@@ -2,6 +2,10 @@ package com.travelalarm.travel_alarm_app
 
 import android.content.Context
 import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.Uri
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
@@ -12,8 +16,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.view.Surface
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.util.Locale
 
@@ -23,6 +30,8 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     private var navChannel: MethodChannel? = null
     private var audioChannel: MethodChannel? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
+    private var compassListener: SensorEventListener? = null
+    private var compassSink: EventChannel.EventSink? = null
     private var pendingExitRequest = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -146,6 +155,21 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 }
             }
         }
+
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.travelalarm.travel_alarm_app/compass"
+        ).setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                compassSink = events
+                startCompassSensor()
+            }
+
+            override fun onCancel(arguments: Any?) {
+                stopCompassSensor()
+                compassSink = null
+            }
+        })
     }
 
     private fun detectBluetoothAudioOutput(): Map<String, Any> {
@@ -238,7 +262,104 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun startCompassSensor() {
+        val sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+        stopCompassSensor()
+
+        val rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val magnet = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+
+        val gravity = FloatArray(3)
+        val geomagnetic = FloatArray(3)
+        var hasGravity = false
+        var hasGeomagnetic = false
+        var lastAccuracy = SensorManager.SENSOR_STATUS_ACCURACY_HIGH
+
+        val listener = object : SensorEventListener {
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+                lastAccuracy = accuracy
+            }
+
+            override fun onSensorChanged(event: SensorEvent?) {
+                if (event == null || compassSink == null) return
+                val rotationMatrix = FloatArray(9)
+                var ready = false
+
+                when (event.sensor.type) {
+                    Sensor.TYPE_ROTATION_VECTOR -> {
+                        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                        ready = true
+                    }
+                    Sensor.TYPE_ACCELEROMETER -> {
+                        System.arraycopy(event.values, 0, gravity, 0, 3)
+                        hasGravity = true
+                        if (hasGeomagnetic) {
+                            ready = SensorManager.getRotationMatrix(rotationMatrix, null, gravity, geomagnetic)
+                        }
+                    }
+                    Sensor.TYPE_MAGNETIC_FIELD -> {
+                        System.arraycopy(event.values, 0, geomagnetic, 0, 3)
+                        hasGeomagnetic = true
+                        if (hasGravity) {
+                            ready = SensorManager.getRotationMatrix(rotationMatrix, null, gravity, geomagnetic)
+                        }
+                    }
+                }
+
+                if (!ready) return
+
+                val remapped = FloatArray(9)
+                @Suppress("DEPRECATION")
+                val displayRot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    display?.rotation ?: Surface.ROTATION_0
+                } else {
+                    (getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation
+                        ?: Surface.ROTATION_0
+                }
+                when (displayRot) {
+                    Surface.ROTATION_90 -> SensorManager.remapCoordinateSystem(
+                        rotationMatrix, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, remapped
+                    )
+                    Surface.ROTATION_180 -> SensorManager.remapCoordinateSystem(
+                        rotationMatrix, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, remapped
+                    )
+                    Surface.ROTATION_270 -> SensorManager.remapCoordinateSystem(
+                        rotationMatrix, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remapped
+                    )
+                    else -> System.arraycopy(rotationMatrix, 0, remapped, 0, 9)
+                }
+
+                val orientation = FloatArray(3)
+                SensorManager.getOrientation(remapped, orientation)
+                val azimuthDeg = ((Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0)
+                compassSink?.success(
+                    mapOf(
+                        "heading" to azimuthDeg,
+                        "accuracy" to lastAccuracy
+                    )
+                )
+            }
+        }
+
+        compassListener = listener
+        if (rotationVector != null) {
+            sensorManager.registerListener(listener, rotationVector, SensorManager.SENSOR_DELAY_UI)
+        } else {
+            if (accel != null) sensorManager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_UI)
+            if (magnet != null) sensorManager.registerListener(listener, magnet, SensorManager.SENSOR_DELAY_UI)
+        }
+    }
+
+    private fun stopCompassSensor() {
+        val sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+        compassListener?.let { sensorManager.unregisterListener(it) }
+        compassListener = null
+    }
+
     override fun onDestroy() {
+        stopCompassSensor()
+        compassSink = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             audioDeviceCallback?.let { audioManager?.unregisterAudioDeviceCallback(it) }

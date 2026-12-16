@@ -32,6 +32,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _promptedLocationOnEntry = false;
+  bool _locationDialogOpen = false;
+  bool _userDismissedLocationPrompt = false;
   bool _dismissedUpdateBanner = false;
 
   @override
@@ -50,7 +52,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      context.read<AppState>().refreshLocationPermissionAndFix();
+      _handleAppResumed();
+    }
+  }
+
+  Future<void> _handleAppResumed() async {
+    final appState = context.read<AppState>();
+    await appState.refreshLocationPermissionAndFix();
+    if (!mounted) return;
+    if (appState.permissionState == LocationPermissionState.grantedAlways ||
+        appState.permissionState == LocationPermissionState.grantedWhileInUse) {
+      _userDismissedLocationPrompt = false;
+      return;
+    }
+    if (appState.permissionState == LocationPermissionState.serviceDisabled &&
+        !_locationDialogOpen &&
+        !_userDismissedLocationPrompt) {
+      await _showTurnOnLocationDialog();
     }
   }
 
@@ -76,57 +94,75 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _showTurnOnLocationDialog() async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(Icons.location_on_rounded, color: AppColors.primary, size: 36),
-        title: const Text('Turn On Location'),
-        content: const Text(
-          'Arrivio needs your device GPS turned on to track your distance and wake you up before your destination.',
+    if (_locationDialogOpen || !mounted) return;
+    _locationDialogOpen = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: Icon(Icons.location_on_rounded, color: AppColors.primary, size: 36),
+          title: const Text('Turn On Location'),
+          content: const Text(
+            'Arrivio needs your device GPS turned on to track your distance and wake you up before your destination.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                _userDismissedLocationPrompt = true;
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Not Now'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await LocationService().openLocationSettings();
+              },
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              child: const Text('Turn On'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Not Now'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await LocationService().openLocationSettings();
-            },
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-            child: const Text('Turn On'),
-          ),
-        ],
-      ),
-    );
+      );
+    } finally {
+      _locationDialogOpen = false;
+    }
   }
 
   Future<void> _showPermissionSettingsDialog() async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.location_off_rounded, color: AppColors.gpsFair, size: 36),
-        title: const Text('Location Permission Needed'),
-        content: const Text(
-          'Location permission is currently disabled. Please allow Location access in App Settings so Arrivio can wake you before your stop.',
+    if (_locationDialogOpen || !mounted) return;
+    _locationDialogOpen = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.location_off_rounded, color: AppColors.gpsFair, size: 36),
+          title: const Text('Location Permission Needed'),
+          content: const Text(
+            'Location permission is currently disabled. Please allow Location access in App Settings so Arrivio can wake you before your stop.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                _userDismissedLocationPrompt = true;
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Later'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await LocationService().openAppSettings();
+              },
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              child: const Text('Open Settings'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Later'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await LocationService().openAppSettings();
-            },
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-            child: const Text('Open Settings'),
-          ),
-        ],
-      ),
-    );
+      );
+    } finally {
+      _locationDialogOpen = false;
+    }
   }
 
   String _greeting(String name) {
