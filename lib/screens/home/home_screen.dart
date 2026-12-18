@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
@@ -36,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _userDismissedLocationPrompt = false;
   bool _dismissedUpdateBanner = false;
   int _tabIndex = 1;
+  DateTime? _lastBackPress;
 
   @override
   void initState() {
@@ -183,8 +185,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             state.journeyStatus == JourneyStatus.ringing ||
             state.journeyStatus == JourneyStatus.snoozed;
 
-        return Scaffold(
-          backgroundColor: AppColors.background,
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (_tabIndex != 1) {
+              setState(() => _tabIndex = 1);
+              return;
+            }
+            final now = DateTime.now();
+            if (_lastBackPress != null &&
+                now.difference(_lastBackPress!) < const Duration(seconds: 2)) {
+              SystemNavigator.pop();
+              return;
+            }
+            _lastBackPress = now;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Press back again to exit'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          },
+          child: Scaffold(
+            backgroundColor: AppColors.background,
           body: SafeArea(
             child: switch (_tabIndex) {
               0 => const SavedDestinationsScreen(),
@@ -222,25 +246,45 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Settings',
-                        icon: const Icon(Icons.settings_outlined, color: AppColors.textPrimary),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.lavenderBorder),
+                        ),
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          tooltip: 'Settings',
+                          icon: const Icon(
+                            Icons.settings_outlined,
+                            size: 20,
+                            color: AppColors.textPrimary,
+                          ),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const UserProfileScreen()),
                         ),
-                        child: CircleAvatar(
-                          radius: 19,
-                          backgroundColor: AppColors.lavenderContainer,
-                          child: Text(
-                            state.profile.initials,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primaryDark,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.lavenderBorder),
+                          ),
+                          child: CircleAvatar(
+                            radius: 18,
+                            backgroundColor: AppColors.lavenderContainer,
+                            child: Text(
+                              state.profile.initials,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primaryDark,
+                              ),
                             ),
                           ),
                         ),
@@ -628,6 +672,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ],
             ),
           ),
+        ),
         );
       },
     );

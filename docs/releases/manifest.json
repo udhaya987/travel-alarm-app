@@ -1,11 +1,11 @@
 {
   "app_name": "Arrivio",
-  "latest_version": "2.0.0",
-  "build_number": 30,
+  "latest_version": "2.0.1",
+  "build_number": 31,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-14",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "648272a4d19be0cc617da71a1ffe7a6681d1b49cfb21796bff7da34d12b58ef7",
+  "sha256": "7277d79c7aacd6585d75bb017f085006ad2cb9261d9abde012bd014b6f195943",
   "file_size": "54.2 MB",
   "force_update": false,
   "release_notes": [
