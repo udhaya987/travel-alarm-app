@@ -35,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _locationDialogOpen = false;
   bool _userDismissedLocationPrompt = false;
   bool _dismissedUpdateBanner = false;
+  int _tabIndex = 1;
 
   @override
   void initState() {
@@ -185,11 +186,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
-            child: RefreshIndicator(
-              onRefresh: state.refreshLocationPermissionAndFix,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-                children: [
+            child: switch (_tabIndex) {
+              0 => const SavedDestinationsScreen(),
+              2 => const JourneyHistoryScreen(),
+              3 => const UserProfileScreen(),
+              _ => RefreshIndicator(
+                  onRefresh: state.refreshLocationPermissionAndFix,
+                  child: ListView(
+                    cacheExtent: 1000,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                    children: [
                   // Header
                   Row(
                     children: [
@@ -241,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
 
                   if (isActiveJourney && selected != null) ...[
                     _activeJourneyBanner(context, state, selected),
@@ -258,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Destination Search Card (Stitch-inspired focal card)
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(22),
@@ -282,7 +288,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         InkWell(
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const DestinationSearchScreen()),
@@ -345,26 +351,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ],
                         ),
                         if (selected != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           InkWell(
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(builder: (_) => const MapSelectionScreen()),
                             ),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
                                 color: AppColors.paleBlue,
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(color: AppColors.lavenderBorder),
                               ),
                               child: Row(
                                 children: [
-                                  Icon(Icons.pin_drop_rounded, size: 18, color: AppColors.primaryDark),
+                                  Icon(Icons.pin_drop_rounded, size: 16, color: AppColors.primaryDark),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      '${selected.latitude.toStringAsFixed(4)}, ${selected.longitude.toStringAsFixed(4)} • Tap to adjust on map',
+                                      '${selected.latitude.toStringAsFixed(4)}, ${selected.longitude.toStringAsFixed(4)} • Adjust on map',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -383,10 +389,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
                   // Quick Alarm Distance & Travel Mode Card
                   ArrivioCard(
+                    padding: const EdgeInsets.all(12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -401,6 +408,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               onPressed: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const AlarmDistanceScreen()),
                               ),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
                               child: const Text('Customize'),
                             ),
                           ],
@@ -414,9 +424,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             );
                           },
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 8),
                         const Divider(height: 1, color: AppColors.lavenderBorder),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         Row(
                           children: [
                             const Text(
@@ -468,7 +478,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 10),
 
                   // Primary Start CTA
                   PrimaryPillButton(
@@ -583,6 +593,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ],
                 ],
               ),
+            ),
+            },
+          ),
+          bottomNavigationBar: Container(
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.lavenderBorder)),
+            ),
+            child: NavigationBar(
+              height: 64,
+              selectedIndex: _tabIndex,
+              onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.bookmark_border_rounded),
+                  selectedIcon: Icon(Icons.bookmark_rounded),
+                  label: 'Saved Places',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.history_rounded),
+                  selectedIcon: Icon(Icons.history_rounded),
+                  label: 'History',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: 'Profile',
+                ),
+              ],
             ),
           ),
         );

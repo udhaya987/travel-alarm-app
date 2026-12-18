@@ -7,7 +7,7 @@ class ArrivioCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.borderRadius = 22,
+    this.borderRadius = 16,
     this.backgroundColor,
     this.borderColor,
     this.onTap,
@@ -32,8 +32,8 @@ class ArrivioCard extends StatelessWidget {
         boxShadow: const [
           BoxShadow(
             color: AppColors.cardShadow,
-            blurRadius: 16,
-            offset: Offset(0, 6),
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
         ],
       ),

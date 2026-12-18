@@ -26,12 +26,12 @@ class AppColors {
   static const List<AppThemeColorOption> themePresets = [
     AppThemeColorOption(
       key: 'cyan',
-      label: 'Cyan Blue',
-      primary: Color(0xFF29B6D8),
-      primaryDark: Color(0xFF1A94B3),
-      secondary: Color(0xFF55C5E3),
-      lightContainer: Color(0xFFEAF8FC),
-      paleTint: Color(0xFFF3FAFC),
+      label: 'DestAlert Blue',
+      primary: Color(0xFF005EB2),
+      primaryDark: Color(0xFF003060),
+      secondary: Color(0xFF2589F5),
+      lightContainer: Color(0xFFDDF7FC),
+      paleTint: Color(0xFFF8FAFC),
     ),
     AppThemeColorOption(
       key: 'teal',
@@ -97,27 +97,27 @@ class AppColors {
     pastelPink = p.lightContainer;
   }
 
-  // Light & Minimal Palette (updated dynamically by applyThemeColor)
-  static const Color background = Color(0xFFFAFCFD);
+  // Stitch DestAlert Light Palette (updated dynamically by applyThemeColor)
+  static const Color background = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
-  static Color lavenderContainer = const Color(0xFFEAF8FC);
-  static Color paleBlue = const Color(0xFFF3FAFC);
-  static const Color lavenderBorder = Color(0xFFE6EEF2);
+  static Color lavenderContainer = const Color(0xFFDDF7FC);
+  static Color paleBlue = const Color(0xFFF8FAFC);
+  static const Color lavenderBorder = Color(0xFFECEFF2);
 
-  static Color primary = const Color(0xFF29B6D8);
-  static Color primaryDark = const Color(0xFF1A94B3);
-  static Color secondary = const Color(0xFF55C5E3);
-  static Color pastelPink = const Color(0xFFEAF8FC);
+  static Color primary = const Color(0xFF005EB2);
+  static Color primaryDark = const Color(0xFF003060);
+  static Color secondary = const Color(0xFF2589F5);
+  static Color pastelPink = const Color(0xFFDDF7FC);
 
-  static const Color textPrimary = Color(0xFF20232B);
-  static const Color textSecondary = Color(0xFF858B96);
-  static const Color textMuted = Color(0xFF9BA2AC);
+  static const Color textPrimary = Color(0xFF252A30);
+  static const Color textSecondary = Color(0xFF5A5F66);
+  static const Color textMuted = Color(0xFF858B93);
 
-  static const Color gpsGood = Color(0xFF10B981);
-  static const Color gpsFair = Color(0xFFF59E0B);
-  static const Color gpsLost = Color(0xFFEF4444);
+  static const Color gpsGood = Color(0xFF006E2F);
+  static const Color gpsFair = Color(0xFF855300);
+  static const Color gpsLost = Color(0xFFBA1A1A);
 
-  static const Color cardShadow = Color(0x1020232B);
+  static const Color cardShadow = Color(0x0A252A30);
 
   static LinearGradient get primaryGradient => LinearGradient(
         colors: [primary, secondary],

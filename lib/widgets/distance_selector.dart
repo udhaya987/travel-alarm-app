@@ -29,15 +29,15 @@ class DistanceSelector extends StatelessWidget {
               label: Text(DistanceFormatter.formatMeters(preset.toDouble())),
               selected: selected,
               onSelected: (_) => onChanged(preset),
-              selectedColor: AppColors.primary,
-              backgroundColor: AppColors.lavenderContainer,
+              selectedColor: AppColors.lavenderContainer,
+              backgroundColor: AppColors.surface,
               labelStyle: TextStyle(
-                color: selected ? Colors.white : AppColors.primaryDark,
-                fontWeight: FontWeight.w700,
+                color: selected ? AppColors.primaryDark : AppColors.textPrimary,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 13,
               ),
               side: BorderSide(
-                color: selected ? AppColors.primary : AppColors.lavenderBorder,
+                color: selected ? AppColors.secondary : AppColors.lavenderBorder,
               ),
               shape: const StadiumBorder(),
             );
