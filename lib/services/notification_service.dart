@@ -117,6 +117,7 @@ class NotificationService {
       audioAttributesUsage: AudioAttributesUsage.alarm,
       ongoing: true,
       autoCancel: false,
+      icon: '@drawable/ic_stat_arrivio',
     );
     await _plugin.show(
       alarmNotificationId,
@@ -212,6 +213,7 @@ class NotificationService {
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
       onlyAlertOnce: true,
+      icon: '@drawable/ic_stat_arrivio',
     );
     await _plugin.show(
       updateNotificationId,

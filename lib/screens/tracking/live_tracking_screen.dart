@@ -31,9 +31,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
   final MapController _mapController = MapController();
   bool _navigatedToAlarm = false;
   bool _autoFollow = true;
-  bool _headingFollowsDevice = true;
+  bool _headingFollowsDevice = false;
   double _currentZoom = 14.5;
   double _smoothedHeadingDeg = 0.0;
+  double _unwrappedHeadingDeg = 0.0;
   bool _hasHeading = false;
   double _lastAppliedMapRotation = 0.0;
   LatLng? _lastCenteredPos;
@@ -106,10 +107,13 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
     if (!_hasHeading) {
       _hasHeading = true;
       _smoothedHeadingDeg = normalized;
+      _unwrappedHeadingDeg = normalized;
     } else {
       final delta = _shortestAngleDelta(_smoothedHeadingDeg, normalized);
-      if (delta.abs() < 1.5) return;
-      _smoothedHeadingDeg = ((_smoothedHeadingDeg + delta * 0.24) % 360.0 + 360.0) % 360.0;
+      if (delta.abs() < 2.0) return;
+      final step = delta * 0.26;
+      _smoothedHeadingDeg = ((_smoothedHeadingDeg + step) % 360.0 + 360.0) % 360.0;
+      _unwrappedHeadingDeg += step;
     }
 
     if (_headingFollowsDevice && _autoFollow) {
@@ -343,13 +347,24 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                                   ),
                                 ],
                               ),
-                              child: Transform.rotate(
-                                angle: _headingFollowsDevice
-                                    ? 0.0
-                                    : (_smoothedHeadingDeg * math.pi / 180.0),
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween<double>(
+                                  end: (_unwrappedHeadingDeg +
+                                          (_headingFollowsDevice
+                                              ? _lastAppliedMapRotation
+                                              : 0.0)) *
+                                      math.pi /
+                                      180.0,
+                                ),
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOut,
+                                builder: (_, angle, child) => Transform.rotate(
+                                  angle: angle,
+                                  child: child,
+                                ),
                                 child: const Icon(
                                   Icons.navigation_rounded,
-                                  color: Color(0xFF29B6D8),
+                                  color: Color(0xFF005EB2),
                                   size: 24,
                                 ),
                               ),
@@ -670,13 +685,40 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                                         color: AppColors.textPrimary,
                                       ),
                                     ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                                      textBaseline: TextBaseline.alphabetic,
+                                      children: [
+                                        Text(
+                                          distLabel,
+                                          style: TextStyle(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.primary,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        const Text(
+                                          'remaining',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.onSurfaceMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '$distLabel • $etaDurationLabel • Arrival $arrivalClock',
-                                      style: TextStyle(
+                                      '$etaDurationLabel • Arrival $arrivalClock',
+                                      style: const TextStyle(
                                         fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primaryDark,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.onSurfaceMuted,
                                       ),
                                     ),
                                   ],
