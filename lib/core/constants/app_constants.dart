@@ -36,6 +36,7 @@ class AppConstants {
   static const int defaultSnoozeMinutes = 2;
 
   static const String defaultToneId = 'classic_mechanical_bell';
+  static const String customToneId = 'custom';
 
   static const List<AlarmToneOption> alarmTones = [
     AlarmToneOption(
@@ -91,6 +92,9 @@ class AppConstants {
   ];
 
   static String resolveToneId(String? id) {
+    if (id == customToneId) {
+      return customToneId;
+    }
     if (id != null && alarmTones.any((t) => t.id == id)) {
       return id;
     }

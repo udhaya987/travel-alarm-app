@@ -455,6 +455,8 @@ void main() {
 
       final selectButtons = find.widgetWithText(FilledButton, 'Select');
       expect(selectButtons, findsWidgets);
+      await tester.ensureVisible(selectButtons.last);
+      await tester.pumpAndSettle();
       await tester.tap(selectButtons.last);
       await tester.pumpAndSettle();
       expect(state.settings.toneId, isNot(AppConstants.defaultToneId));

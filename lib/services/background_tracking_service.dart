@@ -45,6 +45,7 @@ class BackgroundTrackingService {
     double volume = 0.9,
     bool voiceAnnouncementEnabled = true,
     int snoozeMinutes = 2,
+    String? customRingtonePath,
   }) async {
     if (kIsWeb) return;
     await initialize();
@@ -64,6 +65,7 @@ class BackgroundTrackingService {
       'volume': volume,
       'voiceAnnouncementEnabled': voiceAnnouncementEnabled,
       'snoozeMinutes': snoozeMinutes,
+      'customRingtonePath': customRingtonePath,
     });
   }
 
@@ -133,6 +135,7 @@ void onStart(ServiceInstance service) async {
   int? latestEtaMinutes;
   int lastUiSyncEpochMs = 0;
   String toneId = AppConstants.defaultToneId;
+  String? customRingtonePath;
   bool soundEnabled = true;
   bool vibrationEnabled = true;
   double volume = 0.9;
@@ -169,6 +172,7 @@ void onStart(ServiceInstance service) async {
           volume: volume,
           voiceAnnouncementEnabled: voiceAnnouncementEnabled,
           destinationName: destName,
+          customRingtonePath: customRingtonePath,
         );
       }
     });
@@ -290,6 +294,7 @@ void onStart(ServiceInstance service) async {
     initialDistanceMeters = null;
     latestEtaMinutes = null;
     toneId = (event['toneId'] as String?) ?? AppConstants.defaultToneId;
+    customRingtonePath = event['customRingtonePath'] as String?;
     soundEnabled = (event['soundEnabled'] as bool?) ?? true;
     vibrationEnabled = (event['vibrationEnabled'] as bool?) ?? true;
     volume = (event['volume'] as num?)?.toDouble() ?? 0.9;

@@ -94,9 +94,11 @@ class JourneyConfirmationScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          state.isCalculatingRoute && route == null
-                              ? 'Calculating your route...'
-                              : (route?.sourceLabel ?? 'Route Summary'),
+                          state.hasRouteError
+                              ? 'Route Summary'
+                              : (state.isCalculatingRoute && route == null
+                                  ? 'Calculating your route...'
+                                  : (route?.sourceLabel ?? 'Route Summary')),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

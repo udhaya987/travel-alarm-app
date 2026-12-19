@@ -41,6 +41,8 @@ class AlarmSettings {
     this.fontScale = 1.0,
     this.themeColorKey = 'cyan',
     this.transportMode = 'car',
+    this.customRingtonePath,
+    this.customRingtoneName,
   });
 
   final int alarmDistanceMeters;
@@ -56,6 +58,8 @@ class AlarmSettings {
   final double fontScale;
   final String themeColorKey;
   final String transportMode;
+  final String? customRingtonePath;
+  final String? customRingtoneName;
 
   TravelTransportMode get transportModeEnum =>
       TravelTransportMode.fromKey(transportMode);
@@ -74,6 +78,9 @@ class AlarmSettings {
     double? fontScale,
     String? themeColorKey,
     String? transportMode,
+    String? customRingtonePath,
+    String? customRingtoneName,
+    bool clearCustomRingtone = false,
   }) {
     return AlarmSettings(
       alarmDistanceMeters: alarmDistanceMeters ?? this.alarmDistanceMeters,
@@ -90,6 +97,12 @@ class AlarmSettings {
       fontScale: fontScale ?? this.fontScale,
       themeColorKey: themeColorKey ?? this.themeColorKey,
       transportMode: transportMode ?? this.transportMode,
+      customRingtonePath: clearCustomRingtone
+          ? null
+          : (customRingtonePath ?? this.customRingtonePath),
+      customRingtoneName: clearCustomRingtone
+          ? null
+          : (customRingtoneName ?? this.customRingtoneName),
     );
   }
 
@@ -107,6 +120,8 @@ class AlarmSettings {
         'fontScale': fontScale,
         'themeColorKey': themeColorKey,
         'transportMode': transportMode,
+        'customRingtonePath': customRingtonePath,
+        'customRingtoneName': customRingtoneName,
       };
 
   factory AlarmSettings.fromJson(Map<String, dynamic> json) => AlarmSettings(
@@ -125,5 +140,7 @@ class AlarmSettings {
         fontScale: ((json['fontScale'] as num?)?.toDouble() ?? 1.0).clamp(0.85, 1.35),
         themeColorKey: (json['themeColorKey'] as String?) ?? 'cyan',
         transportMode: TravelTransportMode.fromKey(json['transportMode'] as String?).key,
+        customRingtonePath: json['customRingtonePath'] as String?,
+        customRingtoneName: json['customRingtoneName'] as String?,
       );
 }

@@ -1,15 +1,19 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.1.2",
-  "build_number": 34,
+  "latest_version": "2.1.3",
+  "build_number": 35,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-19",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "775520462c7a055bcd9ad7c9ceeba18ea50394a6d4c25418921664c6dbcc29fa",
-  "file_size": "54.3 MB",
+  "sha256": "50a4df53c041c06635e7e2d07923ad9d013744c3cbb395bdb495820ebbac7b13",
+  "file_size": "54.4 MB",
   "force_update": false,
   "release_notes": [
-    "Removed Transport Mode selector from Home, Journey Confirmation, and Journey History screens for a cleaner workflow",
-    "Includes the blue location-pin + alarm bell DestAlert logo and complete Google Stitch UI"
+    "Improved Home header top clearance below status bar and display cutout for full username visibility",
+    "Removed duplicate green route error message on Confirm Journey",
+    "Added 10 new Theme Colours (Sky Blue, Lavender, Midnight Blue, Rose Gold, Aqua, Deep Purple, Burgundy, Slate Grey, Soft Pink, Forest Green)",
+    "Removed Update Server Endpoint from Settings and Bluetooth status row from Active Journey",
+    "Added Choose from Phone custom ringtone picker (MP3/WAV/OGG/M4A) with preview and persistent playback",
+    "Added responsive NavigationRail in landscape orientation and updated monochrome Android notification icon"
   ]
 }

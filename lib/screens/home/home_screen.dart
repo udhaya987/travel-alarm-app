@@ -185,67 +185,54 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             state.journeyStatus == JourneyStatus.ringing ||
             state.journeyStatus == JourneyStatus.snoozed;
 
-        return PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            if (_tabIndex != 1) {
-              setState(() => _tabIndex = 1);
-              return;
-            }
-            final now = DateTime.now();
-            if (_lastBackPress != null &&
-                now.difference(_lastBackPress!) < const Duration(seconds: 2)) {
-              SystemNavigator.pop();
-              return;
-            }
-            _lastBackPress = now;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Press back again to exit'),
-                duration: Duration(seconds: 2),
-              ),
-            );
-          },
-          child: Scaffold(
-            backgroundColor: AppColors.background,
-          body: SafeArea(
-            child: switch (_tabIndex) {
-              0 => const SavedDestinationsScreen(),
-              2 => const JourneyHistoryScreen(),
-              3 => const UserProfileScreen(),
-              _ => RefreshIndicator(
-                  onRefresh: state.refreshLocationPermissionAndFix,
-                  child: ListView(
-                    cacheExtent: 1000,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                    children: [
-                  // Header
-                  Row(
-                    children: [
-                      const TravelAlarmLogo(size: 42),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _greeting(state.profile.displayName),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
-                              ),
+        final isLandscape =
+            MediaQuery.orientationOf(context) == Orientation.landscape;
+        final mainTabContent = SafeArea(
+          left: !isLandscape,
+          child: switch (_tabIndex) {
+            0 => const SavedDestinationsScreen(),
+            2 => const JourneyHistoryScreen(),
+            3 => const UserProfileScreen(),
+            _ => RefreshIndicator(
+                onRefresh: state.refreshLocationPermissionAndFix,
+                child: ListView(
+                  cacheExtent: 1000,
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+                  children: [
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const TravelAlarmLogo(size: 42),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _greeting(state.profile.displayName),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                const Text(
+                                  'Ready for your journey?',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const Text(
-                              'Ready for your journey?',
-                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
+                          ),
                       Container(
                         width: 38,
                         height: 38,
@@ -291,7 +278,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  ),
+                  const SizedBox(height: 12),
 
                   if (isActiveJourney && selected != null) ...[
                     _activeJourneyBanner(context, state, selected),
@@ -668,40 +656,124 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             },
+        );
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (_tabIndex != 1) {
+              setState(() => _tabIndex = 1);
+              return;
+            }
+            final now = DateTime.now();
+            if (_lastBackPress != null &&
+                now.difference(_lastBackPress!) < const Duration(seconds: 2)) {
+              SystemNavigator.pop();
+              return;
+            }
+            _lastBackPress = now;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Press back again to exit'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          },
+          child: Scaffold(
+            backgroundColor: AppColors.background,
+            body: isLandscape
+                ? Row(
+                    children: [
+                      SafeArea(
+                        right: false,
+                        child: NavigationRail(
+                          selectedIndex: _tabIndex,
+                          onDestinationSelected: (idx) =>
+                              setState(() => _tabIndex = idx),
+                          labelType: NavigationRailLabelType.all,
+                          backgroundColor: AppColors.surface,
+                          indicatorColor: AppColors.cyanTint,
+                          selectedIconTheme:
+                              IconThemeData(color: AppColors.primary),
+                          selectedLabelTextStyle: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          unselectedLabelTextStyle: const TextStyle(
+                            color: AppColors.onSurfaceMuted,
+                            fontSize: 11,
+                          ),
+                          destinations: const [
+                            NavigationRailDestination(
+                              icon: Icon(Icons.bookmark_border_rounded),
+                              selectedIcon: Icon(Icons.bookmark_rounded),
+                              label: Text(
+                                'Saved Places',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.home_outlined),
+                              selectedIcon: Icon(Icons.home_rounded),
+                              label: Text('Home'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.history_rounded),
+                              selectedIcon: Icon(Icons.history_rounded),
+                              label: Text('History'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Icon(Icons.person_outline_rounded),
+                              selectedIcon: Icon(Icons.person_rounded),
+                              label: Text('Profile'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const VerticalDivider(width: 1, color: AppColors.divider),
+                      Expanded(child: mainTabContent),
+                    ],
+                  )
+                : mainTabContent,
+            bottomNavigationBar: isLandscape
+                ? null
+                : Container(
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: AppColors.lavenderBorder),
+                      ),
+                    ),
+                    child: NavigationBar(
+                      height: 64,
+                      selectedIndex: _tabIndex,
+                      onDestinationSelected: (idx) =>
+                          setState(() => _tabIndex = idx),
+                      destinations: const [
+                        NavigationDestination(
+                          icon: Icon(Icons.bookmark_border_rounded),
+                          selectedIcon: Icon(Icons.bookmark_rounded),
+                          label: 'Saved Places',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.home_outlined),
+                          selectedIcon: Icon(Icons.home_rounded),
+                          label: 'Home',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.history_rounded),
+                          selectedIcon: Icon(Icons.history_rounded),
+                          label: 'History',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.person_outline_rounded),
+                          selectedIcon: Icon(Icons.person_rounded),
+                          label: 'Profile',
+                        ),
+                      ],
+                    ),
+                  ),
           ),
-          bottomNavigationBar: Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.lavenderBorder)),
-            ),
-            child: NavigationBar(
-              height: 64,
-              selectedIndex: _tabIndex,
-              onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.bookmark_border_rounded),
-                  selectedIcon: Icon(Icons.bookmark_rounded),
-                  label: 'Saved Places',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Home',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.history_rounded),
-                  selectedIcon: Icon(Icons.history_rounded),
-                  label: 'History',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline_rounded),
-                  selectedIcon: Icon(Icons.person_rounded),
-                  label: 'Profile',
-                ),
-              ],
-            ),
-          ),
-        ),
         );
       },
     );

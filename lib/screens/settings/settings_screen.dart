@@ -54,31 +54,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _editUpdateUrl(AppState state) async {
-    final controller = TextEditingController(text: state.settings.updateManifestUrl);
-    final updated = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Update Manifest URL'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: 'https://your-domain.com/releases/manifest.json'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (updated != null && updated.isNotEmpty) {
-      await state.updateSettings(state.settings.copyWith(updateManifestUrl: updated));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Consumer<AppState>(
@@ -144,7 +119,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           IconButton(
                             tooltip: 'Preview Alarm Tone',
                             icon: Icon(Icons.volume_up_rounded, color: AppColors.primary),
-                            onPressed: () => AlarmService.instance.previewTone(s.toneId, s.alarmVolume),
+                            onPressed: () => AlarmService.instance.previewTone(
+                              s.toneId,
+                              s.alarmVolume,
+                              customRingtonePath: s.customRingtonePath,
+                            ),
                           ),
                         ],
                       ),
@@ -184,12 +163,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       title: const Text('Alarm Tone'),
                       subtitle: Text(
-                        AppConstants.alarmTones
-                            .firstWhere(
-                              (t) => t.id == AppConstants.resolveToneId(s.toneId),
-                              orElse: () => AppConstants.alarmTones.first,
-                            )
-                            .name,
+                        s.toneId == AppConstants.customToneId &&
+                                s.customRingtoneName != null &&
+                                s.customRingtoneName!.isNotEmpty
+                            ? 'Custom: ${s.customRingtoneName}'
+                            : AppConstants.alarmTones
+                                .firstWhere(
+                                  (t) => t.id == AppConstants.resolveToneId(s.toneId),
+                                  orElse: () => AppConstants.alarmTones.first,
+                                )
+                                .name,
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
@@ -206,6 +189,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             vibrationEnabled: s.vibrationEnabled,
                             voiceAnnouncementEnabled: s.voiceAnnouncementEnabled,
                             volume: s.alarmVolume,
+                            customRingtonePath: s.customRingtonePath,
                           );
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -255,43 +239,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 10),
                       Wrap(
-                        spacing: 12,
-                        runSpacing: 10,
+                        spacing: 10,
+                        runSpacing: 12,
                         children: AppColors.themePresets.map((preset) {
                           final selected = s.themeColorKey == preset.key;
                           return InkWell(
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(16),
                             onTap: () => state.updateSettings(
                               s.copyWith(themeColorKey: preset.key),
                             ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: preset.primary,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: selected ? AppColors.textPrimary : Colors.transparent,
-                                      width: 2.5,
+                            child: SizedBox(
+                              width: 72,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: preset.primary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: selected
+                                            ? AppColors.textPrimary
+                                            : AppColors.divider,
+                                        width: selected ? 2.5 : 1,
+                                      ),
+                                    ),
+                                    child: selected
+                                        ? const Icon(
+                                            Icons.check_rounded,
+                                            color: Colors.white,
+                                            size: 20,
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    preset.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: selected
+                                          ? AppColors.textPrimary
+                                          : AppColors.textSecondary,
                                     ),
                                   ),
-                                  child: selected
-                                      ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
-                                      : null,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  preset.label,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                                    color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           );
                         }).toList(),
@@ -369,17 +369,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: const Text('Update Notifications'),
                       value: s.updateNotifications,
                       onChanged: (v) => state.updateSettings(s.copyWith(updateNotifications: v)),
-                    ),
-                    ListTile(
-                      title: const Text('Update Server Endpoint'),
-                      subtitle: Text(
-                        s.updateManifestUrl,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      trailing: const Icon(Icons.edit_rounded, size: 18),
-                      onTap: () => _editUpdateUrl(state),
                     ),
                   ],
                 ),

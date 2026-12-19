@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -69,6 +70,7 @@ class AlarmService {
   bool _activeRouteIsBluetooth = false;
   bool _isSwitchingRoute = false;
   String _activeToneId = AppConstants.defaultToneId;
+  String? _activeCustomRingtonePath;
   double _currentVolume = 0.85;
 
   bool get isPlaying => _isPlaying;
@@ -134,6 +136,7 @@ class AlarmService {
     required double volume,
     bool voiceAnnouncementEnabled = true,
     String? destinationName,
+    String? customRingtonePath,
   }) async {
     final resolvedId = AppConstants.resolveToneId(toneId);
     _previewStopTimer?.cancel();
@@ -145,13 +148,18 @@ class AlarmService {
     _isPreview = false;
     _isPlaying = true;
     _activeToneId = resolvedId;
+    _activeCustomRingtonePath = customRingtonePath;
     _activeSoundEnabled = soundEnabled;
     _currentVolume = volume.clamp(0.15, 1.0);
     playingToneNotifier.value = resolvedId;
     await _configureAlarmAudioContext();
 
     if (soundEnabled) {
-      await _playProgressiveAlarm(resolvedId, _currentVolume);
+      await _playProgressiveAlarm(
+        resolvedId,
+        _currentVolume,
+        customRingtonePath: customRingtonePath,
+      );
       _startBluetoothWatchdog();
     }
 
@@ -168,14 +176,21 @@ class AlarmService {
     String toneId,
     double volume, {
     bool voiceAnnouncement = false,
+    String? customRingtonePath,
   }) async {
     final resolvedId = AppConstants.resolveToneId(toneId);
     await stopAlarm();
     _isPreview = true;
     _isPlaying = true;
+    _activeCustomRingtonePath = customRingtonePath;
     playingToneNotifier.value = resolvedId;
     await _configureAlarmAudioContext();
-    await _playAssetTone(resolvedId, volume.clamp(0.15, 1.0), loop: true);
+    await _playAssetTone(
+      resolvedId,
+      volume.clamp(0.15, 1.0),
+      loop: true,
+      customRingtonePath: customRingtonePath,
+    );
     if (voiceAnnouncement) {
       _speakAnnouncement(null);
     }
@@ -192,6 +207,7 @@ class AlarmService {
     required bool vibrationEnabled,
     required bool voiceAnnouncementEnabled,
     required double volume,
+    String? customRingtonePath,
   }) async {
     await stopAlarm();
     await startAlarm(
@@ -201,6 +217,7 @@ class AlarmService {
       volume: volume,
       voiceAnnouncementEnabled: voiceAnnouncementEnabled,
       destinationName: null,
+      customRingtonePath: customRingtonePath,
     );
     _isPreview = true;
     _previewStopTimer = Timer(const Duration(seconds: 6), () {
@@ -241,9 +258,18 @@ class AlarmService {
     } catch (_) {}
   }
 
-  Future<void> _playProgressiveAlarm(String toneId, double targetVolume) async {
+  Future<void> _playProgressiveAlarm(
+    String toneId,
+    double targetVolume, {
+    String? customRingtonePath,
+  }) async {
     final startVol = (targetVolume * 0.45).clamp(0.15, targetVolume);
-    await _playAssetTone(toneId, startVol, loop: true);
+    await _playAssetTone(
+      toneId,
+      startVol,
+      loop: true,
+      customRingtonePath: customRingtonePath,
+    );
 
     int step = 0;
     const totalSteps = 6;
@@ -270,14 +296,34 @@ class AlarmService {
     });
   }
 
+  Source _sourceForTone(String toneId, String? customPath) {
+    if ((toneId == AppConstants.customToneId || customPath != null) &&
+        !kIsWeb &&
+        customPath != null &&
+        customPath.isNotEmpty) {
+      try {
+        if (File(customPath).existsSync()) {
+          return DeviceFileSource(customPath);
+        }
+      } catch (_) {}
+    }
+    final fallbackId = toneId == AppConstants.customToneId
+        ? AppConstants.defaultToneId
+        : AppConstants.resolveToneId(toneId);
+    return AssetSource('sounds/$fallbackId.wav');
+  }
+
   Future<void> _playAssetTone(
     String toneId,
     double volume, {
     bool loop = true,
+    String? customRingtonePath,
   }) async {
     final resolvedId = AppConstants.resolveToneId(toneId);
     _activeToneId = resolvedId;
+    _activeCustomRingtonePath = customRingtonePath ?? _activeCustomRingtonePath;
     _currentVolume = volume;
+    final source = _sourceForTone(resolvedId, _activeCustomRingtonePath);
     try {
       final bt = await refreshBluetoothAudioStatus();
       _activeRouteIsBluetooth = bt.hasAudioOutput;
@@ -286,15 +332,25 @@ class AlarmService {
         await _player.stop();
         await _btMediaPlayer.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
         await _btMediaPlayer.setVolume(volume);
-        await _btMediaPlayer.play(AssetSource('sounds/$resolvedId.wav'));
+        await _btMediaPlayer.play(source);
       } else {
         // Phone speaker fallback when no Bluetooth audio output device is connected
         await _btMediaPlayer.stop();
         await _player.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
         await _player.setVolume(volume);
-        await _player.play(AssetSource('sounds/$resolvedId.wav'));
+        await _player.play(source);
       }
-    } catch (_) {}
+    } catch (_) {
+      // Graceful fallback to default built-in tone if custom file is unreadable
+      try {
+        final fallback = AssetSource('sounds/${AppConstants.defaultToneId}.wav');
+        if (_activeRouteIsBluetooth) {
+          await _btMediaPlayer.play(fallback);
+        } else {
+          await _player.play(fallback);
+        }
+      } catch (_) {}
+    }
   }
 
   void _startBluetoothWatchdog() {
@@ -331,14 +387,15 @@ class AlarmService {
       _activeRouteIsBluetooth = verified.hasAudioOutput;
 
       // 3. Resume exclusively on verified Bluetooth device or fallback to phone speaker
+      final source = _sourceForTone(_activeToneId, _activeCustomRingtonePath);
       if (verified.hasAudioOutput) {
         await _btMediaPlayer.setReleaseMode(ReleaseMode.loop);
         await _btMediaPlayer.setVolume(_currentVolume);
-        await _btMediaPlayer.play(AssetSource('sounds/$_activeToneId.wav'));
+        await _btMediaPlayer.play(source);
       } else {
         await _player.setReleaseMode(ReleaseMode.loop);
         await _player.setVolume(_currentVolume);
-        await _player.play(AssetSource('sounds/$_activeToneId.wav'));
+        await _player.play(source);
       }
     } catch (_) {
     } finally {

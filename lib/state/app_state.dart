@@ -579,6 +579,7 @@ class AppState extends ChangeNotifier {
         volume: _settings.alarmVolume,
         voiceAnnouncementEnabled: _settings.voiceAnnouncementEnabled,
         snoozeMinutes: _settings.snoozeMinutes,
+        customRingtonePath: _settings.customRingtonePath,
       ),
     );
     unawaited(refreshRouteEstimate());
@@ -708,6 +709,7 @@ class AppState extends ChangeNotifier {
       volume: _settings.alarmVolume,
       voiceAnnouncementEnabled: _settings.voiceAnnouncementEnabled,
       destinationName: _selectedDestination?.name,
+      customRingtonePath: _settings.customRingtonePath,
     );
     notifyListeners();
   }
