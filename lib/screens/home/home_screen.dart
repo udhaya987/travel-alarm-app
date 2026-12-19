@@ -306,112 +306,176 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 16),
                   ],
 
-                  // Destination Search Card (Stitch-inspired focal card)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: AppColors.lavenderBorder),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.cardShadow,
-                          blurRadius: 16,
-                          offset: Offset(0, 6),
-                        ),
-                      ],
-                    ),
+                  // Unified Stitch Focal Card: Where are you going?
+                  ArrivioCard(
+                    padding: const EdgeInsets.all(16),
+                    borderRadius: 16,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Where are you heading?',
+                          'Where are you going?',
                           style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.1,
+                            color: AppColors.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.divider),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.my_location_rounded,
+                                color: AppColors.brandBlue,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Current location',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.onSurfaceMuted,
+                                      ),
+                                    ),
+                                    Text(
+                                      state.currentPosition != null
+                                          ? '${state.currentPosition!.latitude.toStringAsFixed(4)}, ${state.currentPosition!.longitude.toStringAsFixed(4)}'
+                                          : 'Acquiring GPS location...',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                         InkWell(
                           onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const DestinationSearchScreen()),
+                            MaterialPageRoute(
+                              builder: (_) => const DestinationSearchScreen(),
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
                             decoration: BoxDecoration(
-                              color: AppColors.background,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.lavenderBorder),
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.divider),
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.search_rounded, color: AppColors.primary),
+                                const Icon(
+                                  Icons.search_rounded,
+                                  color: AppColors.brandBlue,
+                                  size: 20,
+                                ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    selected?.name ?? 'Search bus stop, railway station, city...',
+                                    selected?.name ?? 'Search destination or stop',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 14,
                                       color: selected == null
-                                          ? AppColors.textMuted
-                                          : AppColors.textPrimary,
-                                      fontWeight:
-                                          selected == null ? FontWeight.w400 : FontWeight.w600,
+                                          ? AppColors.onSurfaceMuted
+                                          : AppColors.onSurface,
+                                      fontWeight: selected == null
+                                          ? FontWeight.w400
+                                          : FontWeight.w600,
                                     ),
                                   ),
+                                ),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: AppColors.onSurfaceMuted,
+                                  size: 18,
                                 ),
                               ],
                             ),
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => const MapSelectionScreen()),
-                                ),
-                                icon: const Icon(Icons.map_outlined, size: 18),
-                                label: const Text('Pick on Map'),
-                              ),
+                        InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const MapSelectionScreen(),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const SavedDestinationsScreen(),
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                            decoration: BoxDecoration(
+                              color: AppColors.cyanTint.withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.map_outlined,
+                                  color: AppColors.primary,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                const Expanded(
+                                  child: Text(
+                                    'Select on Map',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.onCyanTint,
+                                    ),
                                   ),
                                 ),
-                                icon: const Icon(Icons.bookmarks_outlined, size: 18),
-                                label: const Text('Saved'),
-                              ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: AppColors.primary,
+                                  size: 20,
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                         if (selected != null) ...[
                           const SizedBox(height: 8),
                           InkWell(
                             onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const MapSelectionScreen()),
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: AppColors.paleBlue,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.lavenderBorder),
+                              MaterialPageRoute(
+                                builder: (_) => const MapSelectionScreen(),
                               ),
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                               child: Row(
                                 children: [
-                                  Icon(Icons.pin_drop_rounded, size: 16, color: AppColors.primaryDark),
-                                  const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.pin_drop_rounded,
+                                    size: 15,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       '${selected.latitude.toStringAsFixed(4)}, ${selected.longitude.toStringAsFixed(4)} • Adjust on map',
@@ -420,129 +484,172 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.primaryDark,
+                                        color: AppColors.primary,
                                       ),
                                     ),
                                   ),
-                                  Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.primaryDark),
                                 ],
                               ),
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Quick Alarm Distance & Travel Mode Card
-                  ArrivioCard(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Transport mode',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.onSurfaceMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: TravelTransportMode.values.map((mode) {
+                            final isSelected =
+                                state.settings.transportModeEnum == mode;
+                            final isCar = mode == TravelTransportMode.car;
+                            return Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: isCar ? 5 : 0,
+                                  left: isCar ? 0 : 5,
+                                ),
+                                child: InkWell(
+                                  onTap: () {
+                                    state.updateSettings(
+                                      state.settings.copyWith(
+                                        transportMode: mode.key,
+                                      ),
+                                    );
+                                  },
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                      horizontal: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? AppColors.cyanTint
+                                          : AppColors.surface,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? AppColors.brandBlue
+                                            : AppColors.divider,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          isCar
+                                              ? Icons.directions_car_rounded
+                                              : Icons.two_wheeler_rounded,
+                                          size: 18,
+                                          color: isSelected
+                                              ? AppColors.primary
+                                              : AppColors.onSurfaceMuted,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          isCar ? 'Car' : 'Bike',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: isSelected
+                                                ? AppColors.onCyanTint
+                                                : AppColors.onSurfaceMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 14),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'Wake-Up Distance',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                              'Alarm distance',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.onSurfaceMuted,
+                              ),
                             ),
-                            TextButton(
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const AlarmDistanceScreen()),
-                              ),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              child: const Text('Customize'),
+                            Row(
+                              children: [
+                                Text(
+                                  state.settings.alarmDistanceMeters >= 1000
+                                      ? '${(state.settings.alarmDistanceMeters / 1000).toStringAsFixed(state.settings.alarmDistanceMeters % 1000 == 0 ? 0 : 1)} km'
+                                      : '${state.settings.alarmDistanceMeters} m',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                InkWell(
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const AlarmDistanceScreen(),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Customize',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
+                        const SizedBox(height: 8),
                         DistanceSelector(
                           selectedMeters: state.settings.alarmDistanceMeters,
                           showSlider: false,
                           onChanged: (meters) {
                             state.updateSettings(
-                              state.settings.copyWith(alarmDistanceMeters: meters),
+                              state.settings.copyWith(
+                                alarmDistanceMeters: meters,
+                              ),
                             );
                           },
                         ),
-                        const SizedBox(height: 8),
-                        const Divider(height: 1, color: AppColors.lavenderBorder),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            const Text(
-                              'Travel Mode',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const Spacer(),
-                            ...TravelTransportMode.values.map((mode) {
-                              final isSelected = state.settings.transportModeEnum == mode;
-                              return Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: ChoiceChip(
-                                  avatar: Icon(
-                                    mode == TravelTransportMode.twoWheeler
-                                        ? Icons.two_wheeler_rounded
-                                        : Icons.directions_car_rounded,
-                                    size: 16,
-                                    color: isSelected ? Colors.white : AppColors.primaryDark,
-                                  ),
-                                  label: Text(
-                                    mode == TravelTransportMode.twoWheeler ? 'Bike' : 'Car',
-                                  ),
-                                  selected: isSelected,
-                                  onSelected: (_) {
-                                    state.updateSettings(
-                                      state.settings.copyWith(transportMode: mode.key),
-                                    );
-                                  },
-                                  selectedColor: AppColors.primary,
-                                  backgroundColor: AppColors.paleBlue,
-                                  labelStyle: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: isSelected ? Colors.white : AppColors.textPrimary,
-                                  ),
-                                  shape: const StadiumBorder(),
-                                  side: BorderSide(
-                                    color: isSelected ? AppColors.primary : AppColors.lavenderBorder,
-                                  ),
+                        const SizedBox(height: 14),
+                        PrimaryPillButton(
+                          label: 'Start Journey',
+                          icon: Icons.navigation_rounded,
+                          onPressed: () {
+                            if (selected == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please select a destination first.'),
                                 ),
                               );
-                            }),
-                          ],
+                              return;
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const JourneyConfirmationScreen(),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Primary Start CTA
-                  PrimaryPillButton(
-                    label: 'Start Arrivio',
-                    icon: Icons.notifications_active_rounded,
-                    onPressed: () {
-                      if (selected == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Please select a destination first.'),
-                          ),
-                        );
-                        return;
-                      }
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const JourneyConfirmationScreen(),
-                        ),
-                      );
-                    },
                   ),
                   const SizedBox(height: 22),
 

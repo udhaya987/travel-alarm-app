@@ -91,6 +91,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : '${lastCheck.year}-${lastCheck.month.toString().padLeft(2, '0')}-${lastCheck.day.toString().padLeft(2, '0')}';
 
         return Scaffold(
+          backgroundColor: AppColors.surface,
           appBar: AppBar(title: const Text('Settings')),
           body: ListView(
             padding: const EdgeInsets.all(20),

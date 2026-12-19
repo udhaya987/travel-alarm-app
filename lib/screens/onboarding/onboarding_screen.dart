@@ -102,39 +102,67 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Column(
             children: [
               Row(
                 children: [
-                  const TravelAlarmLogo(size: 38),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: AppColors.cyanTint,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.secondaryCyan.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: const TravelAlarmLogo(size: 26, showBackground: false),
+                  ),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'Welcome to Arrivio',
+                      'DestAlert',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: AppColors.onSurface,
                       ),
                     ),
                   ),
                   TextButton(
                     onPressed: _finish,
-                    child: const Text('Skip'),
+                    child: const Text(
+                      'Skip',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurfaceMuted,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              LinearProgressIndicator(
-                value: (_step + 1) / 3,
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(10),
-                backgroundColor: AppColors.lavenderContainer,
-                color: AppColors.primary,
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(3, (i) {
+                  final active = _step == i;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: active ? 24 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: active ? AppColors.primary : AppColors.divider,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  );
+                }),
               ),
               const SizedBox(height: 20),
               Expanded(
@@ -168,34 +196,78 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
             decoration: BoxDecoration(
-              color: AppColors.lavenderContainer,
+              color: AppColors.surfaceSubtle,
               borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.divider),
             ),
             child: Column(
-              children: const [
-                TravelAlarmLogo(size: 80, showBackground: false),
-                SizedBox(height: 12),
-                Text(
-                  'Sleep peacefully on buses & trains',
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        color: AppColors.cyanTint,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.secondaryCyan.withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.location_on_rounded,
+                      size: 54,
+                      color: AppColors.primary,
+                    ),
+                    Positioned(
+                      right: 14,
+                      bottom: 14,
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.divider),
+                        ),
+                        child: const Icon(
+                          Icons.notifications_active_rounded,
+                          size: 18,
+                          color: AppColors.brandBlue,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Sleep peacefully while you travel',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                    color: AppColors.onSurface,
                   ),
                 ),
-                SizedBox(height: 6),
-                Text(
-                  'We wake you up reliably before your stop arrives.',
+                const SizedBox(height: 8),
+                const Text(
+                  'Set your stop and wake-up radius. DestAlert monitors your GPS in the background and alerts you right on time.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.4,
+                    color: AppColors.onSurfaceMuted,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
           const Text(
             'What should we call you?',
             style: TextStyle(

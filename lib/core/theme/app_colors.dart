@@ -117,6 +117,21 @@ class AppColors {
   static const Color gpsFair = Color(0xFF855300);
   static const Color gpsLost = Color(0xFFBA1A1A);
 
+  // Explicit Stitch DestAlert Design System tokens
+  static const Color cyanTint = Color(0xFFDDF7FC);
+  static const Color onCyanTint = Color(0xFF003060);
+  static const Color brandBlue = Color(0xFF2589F5);
+  static const Color secondaryCyan = Color(0xFF64D8E9);
+  static const Color surfaceSubtle = Color(0xFFF8FAFC);
+  static const Color onSurface = Color(0xFF252A30);
+  static const Color onSurfaceMuted = Color(0xFF5A5F66);
+  static const Color secondaryText = Color(0xFF858B93);
+  static const Color divider = Color(0xFFECEFF2);
+  static const Color successContainer = Color(0xFFE8FAEE);
+  static const Color onSuccessContainer = Color(0xFF005321);
+  static const Color errorContainer = Color(0xFFFFEDEA);
+  static const Color onErrorContainer = Color(0xFF93000A);
+
   static const Color cardShadow = Color(0x0A252A30);
 
   static LinearGradient get primaryGradient => LinearGradient(

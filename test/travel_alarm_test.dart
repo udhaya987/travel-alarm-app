@@ -305,7 +305,7 @@ void main() {
       );
 
       // Start without destination shows SnackBar
-      await tester.tap(find.text('Start Arrivio'));
+      await tester.tap(find.text('Start Journey'));
       await tester.pump();
       expect(find.text('Please select a destination first.'), findsOneWidget);
 
@@ -340,11 +340,11 @@ void main() {
       Navigator.of(tester.element(find.byType(UserProfileScreen))).pop();
       await tester.pumpAndSettle();
 
-      // Navigate to SavedDestinationsScreen
-      await tester.tap(find.text('Saved'));
+      // Navigate to SavedDestinationsScreen via bottom navigation bar
+      await tester.tap(find.text('Saved Places'));
       await tester.pumpAndSettle();
       expect(find.byType(SavedDestinationsScreen), findsOneWidget);
-      Navigator.of(tester.element(find.byType(SavedDestinationsScreen))).pop();
+      await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
 
       // Navigate to AlarmDistanceScreen via Customize
@@ -365,7 +365,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.text('Start Arrivio'));
+      await tester.tap(find.text('Start Journey'));
       await tester.pumpAndSettle();
       expect(find.byType(JourneyConfirmationScreen), findsOneWidget);
     });

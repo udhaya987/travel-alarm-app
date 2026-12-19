@@ -1,17 +1,17 @@
 {
-  "app_name": "Arrivio",
-  "latest_version": "2.0.1",
-  "build_number": 31,
+  "app_name": "DestAlert",
+  "latest_version": "2.1.0",
+  "build_number": 32,
   "minimum_supported_version": "1.0.0",
-  "release_date": "2026-12-14",
+  "release_date": "2026-12-19",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "7277d79c7aacd6585d75bb017f085006ad2cb9261d9abde012bd014b6f195943",
-  "file_size": "54.2 MB",
+  "sha256": "cd1bd2663fd002979cdd166a46a336aa43a963a993891ae48b566e09315e5aa6",
+  "file_size": "54.3 MB",
   "force_update": false,
   "release_notes": [
-    "Unified official IN TIME / Arrivio logo across launcher, status-bar notification silhouette (ic_stat_arrivio), and large notification icon",
-    "Added Mappls (primary for India), HERE (secondary with live traffic), Google Routes, and OSRM road routing plus Open in Waze deep link",
-    "Strictly enforced road-network distance & ETA calculation without straight-line road fallbacks, with Calculating and Retry states",
-    "Restricted transport modes to Car and Bike / Motorcycle with real GPS speedometer validation"
+    "Upgraded complete UI to match Google Stitch DestAlert Design System (light #FFFFFF surface, #DDF7FC cyan-tint, #005EB2 primary, hairline borders)",
+    "Integrated official DestAlert box-shaped sky-blue logo across splash, onboarding, home header, and Android launcher icons",
+    "Added 4-tab bottom navigation (Saved Places, Home, History, Profile) with tab-back-to-Home and double-back-to-exit",
+    "Preserved all GPS, Car/Bike routing, live map rotation, 10 alarm tones, exclusive Bluetooth audio routing, and clean ongoing notifications"
   ]
 }

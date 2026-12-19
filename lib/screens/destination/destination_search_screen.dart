@@ -135,8 +135,8 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () async {
+            InkWell(
+              onTap: () async {
                 if (widget.returnSelectionOnly) {
                   final picked = await Navigator.of(context).push<Destination>(
                     MaterialPageRoute(
@@ -155,8 +155,39 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
                   }
                 }
               },
-              icon: const Icon(Icons.map_rounded),
-              label: const Text('Select on OpenStreetMap'),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.cyanTint.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.add_location_alt_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Choose destination on map',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.onCyanTint,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 14),
             if (_error != null)

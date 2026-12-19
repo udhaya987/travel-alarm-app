@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
 import '../../state/app_state.dart';
+import '../../widgets/arrivio_card.dart';
 import '../destination/saved_destinations_screen.dart';
 import '../history/journey_history_screen.dart';
 import '../settings/settings_screen.dart';
@@ -17,28 +18,36 @@ class UserProfileScreen extends StatelessWidget {
       builder: (context, state, _) {
         final profile = state.profile;
         return Scaffold(
-          appBar: AppBar(title: const Text('Your Profile')),
-          body: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.lavenderContainer,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppColors.lavenderBorder),
+          backgroundColor: AppColors.surface,
+          appBar: AppBar(
+            title: const Text('Profile'),
+            actions: [
+              IconButton(
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
                 ),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              ArrivioCard(
+                padding: const EdgeInsets.all(16),
+                borderRadius: 16,
                 child: Row(
                   children: [
                     CircleAvatar(
-                      radius: 30,
-                      backgroundColor: AppColors.primary,
+                      radius: 28,
+                      backgroundColor: AppColors.cyanTint,
                       child: Text(
                         profile.initials,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
                         ),
                       ),
                     ),
@@ -49,74 +58,196 @@ class UserProfileScreen extends StatelessWidget {
                         children: [
                           Text(
                             profile.displayName,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.onSurface,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'Default radius: ${DistanceFormatter.formatMeters(state.settings.alarmDistanceMeters.toDouble())}',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.onSurfaceMuted,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(Icons.edit_rounded, color: AppColors.primaryDark),
+                    OutlinedButton(
                       onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PersonalInfoScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const PersonalInfoScreen(),
+                        ),
                       ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Edit'),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Card(
-                child: Column(
-                  children: [
+              const SizedBox(height: 20),
+              const Text(
+                'PERSONAL INFORMATION',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: AppColors.secondaryText,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ArrivioCard(
+                padding: EdgeInsets.zero,
+                borderRadius: 16,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
+                    _InfoRow(
+                      label: 'Home Place',
+                      value: profile.homeDestination?.name ?? 'Not set',
+                    ),
+                    const Divider(height: 1, color: AppColors.divider),
+                    _InfoRow(
+                      label: 'College / Work',
+                      value: profile.workOrCollegeDestination?.name ?? 'Not set',
+                    ),
+                    const Divider(height: 1, color: AppColors.divider),
+                    _InfoRow(
+                      label: 'Completed Journeys',
+                      value: '${state.journeyHistory.length}',
+                    ),
+                  ],
+                ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'SHORTCUTS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: AppColors.secondaryText,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ArrivioCard(
+                padding: EdgeInsets.zero,
+                borderRadius: 16,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
                     ListTile(
-                      leading: Icon(Icons.person_outline_rounded, color: AppColors.primary),
+                      leading: Icon(
+                        Icons.person_outline_rounded,
+                        color: AppColors.primary,
+                      ),
                       title: const Text('Personal Information & Places'),
-                      subtitle: const Text('Edit name, Home, College/Work'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PersonalInfoScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const PersonalInfoScreen(),
+                        ),
                       ),
                     ),
-                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    const Divider(height: 1, color: AppColors.divider),
                     ListTile(
-                      leading: Icon(Icons.bookmarks_outlined, color: AppColors.primary),
-                      title: const Text('Saved Destinations'),
-                      subtitle: Text('${state.savedDestinations.length} saved places'),
+                      leading: Icon(
+                        Icons.bookmark_border_rounded,
+                        color: AppColors.primary,
+                      ),
+                      title: const Text('Saved Places'),
+                      subtitle: Text('${state.savedDestinations.length} saved'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SavedDestinationsScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const SavedDestinationsScreen(),
+                        ),
                       ),
                     ),
-                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    const Divider(height: 1, color: AppColors.divider),
                     ListTile(
-                      leading: Icon(Icons.history_rounded, color: AppColors.primary),
+                      leading: Icon(
+                        Icons.history_rounded,
+                        color: AppColors.primary,
+                      ),
                       title: const Text('Journey History'),
-                      subtitle: Text('${state.journeyHistory.length} recorded trips'),
+                      subtitle: Text('${state.journeyHistory.length} trips'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const JourneyHistoryScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const JourneyHistoryScreen(),
+                        ),
                       ),
                     ),
-                    const Divider(height: 1, color: AppColors.lavenderBorder),
+                    const Divider(height: 1, color: AppColors.divider),
                     ListTile(
-                      leading: Icon(Icons.settings_outlined, color: AppColors.primary),
-                      title: const Text('Alarm & Update Settings'),
+                      leading: Icon(
+                        Icons.tune_rounded,
+                        color: AppColors.primary,
+                      ),
+                      title: const Text('App Preferences & Alarm Settings'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _InfoRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceMuted,
+            ),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

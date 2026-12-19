@@ -381,13 +381,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                       children: [
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0F4C5C),
-                            borderRadius: BorderRadius.circular(20),
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppColors.divider),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x33000000),
+                                color: AppColors.cardShadow,
                                 blurRadius: 12,
                                 offset: Offset(0, 4),
                               ),
@@ -399,12 +400,12 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.14),
+                                  color: AppColors.cyanTint,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Icon(
                                   _maneuverIcon(route?.maneuverType, route?.maneuverModifier),
-                                  color: Colors.white,
+                                  color: AppColors.primary,
                                   size: 26,
                                 ),
                               ),
@@ -418,26 +419,59 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.onSurface,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
                                         height: 1.2,
                                       ),
                                     ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      state.gpsSignalLost
-                                          ? 'GPS signal lost • Reconnecting...'
-                                          : (state.hasRouteError
-                                              ? 'Unable to calculate the road route. Please check your internet connection and try again.'
-                                              : (state.isOnline
-                                                  ? 'Arrivio • ${route?.sourceLabel ?? 'Calculating your route...'}'
-                                                  : 'Internet offline • Road route unavailable')),
-                                      style: TextStyle(
-                                        color: Colors.white.withValues(alpha: 0.85),
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: state.gpsSignalLost
+                                                ? AppColors.errorContainer
+                                                : AppColors.successContainer,
+                                            borderRadius: BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            state.gpsSignalLost
+                                                ? 'GPS Lost'
+                                                : 'Tracking Active',
+                                            style: TextStyle(
+                                              color: state.gpsSignalLost
+                                                  ? AppColors.onErrorContainer
+                                                  : AppColors.onSuccessContainer,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            state.gpsSignalLost
+                                                ? 'Reconnecting...'
+                                                : (state.hasRouteError
+                                                    ? 'Route unavailable'
+                                                    : (state.isOnline
+                                                        ? (route?.sourceLabel ?? 'Calculating...')
+                                                        : 'Offline mode')),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: AppColors.onSurfaceMuted,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -450,17 +484,20 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                             margin: const EdgeInsets.only(top: 6),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF145E70),
+                              color: AppColors.cyanTint,
                               borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppColors.secondaryCyan.withValues(alpha: 0.4),
+                              ),
                             ),
                             child: Text(
                               'Then: $nextInstruction',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.onCyanTint,
                                 fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),

@@ -114,28 +114,44 @@ class JourneyConfirmationScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.lavenderContainer,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppColors.lavenderBorder),
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.divider),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      state.isCalculatingRoute && route == null
-                          ? 'Calculating your route...'
-                          : (route?.sourceLabel ?? 'Route Summary'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryDark,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          state.isCalculatingRoute && route == null
+                              ? 'Calculating your route...'
+                              : (route?.sourceLabel ?? 'Route Summary'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => state.refreshRouteEstimate(),
+                          child: Text(
+                            'Refresh',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     if (state.hasRouteError) ...[
-                      Text(
+                      const Text(
                         'Unable to calculate the road route. Please check your internet connection and try again.',
                         style: TextStyle(
                           fontSize: 12,
@@ -170,7 +186,10 @@ class JourneyConfirmationScreen extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           'Straight-line (geofence) distance: ${DistanceFormatter.formatMeters(directMeters)}',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ],

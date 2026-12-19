@@ -1,7 +1,7 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'Arrivio';
+  static const String appName = 'DestAlert';
   static const String tagline = 'Never Miss Your Destination.';
 
   /// Configurable HTTPS update manifest URL (real hosted manifest from this project).
