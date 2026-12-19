@@ -1,17 +1,15 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.1.0",
-  "build_number": 32,
+  "latest_version": "2.1.1",
+  "build_number": 33,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-19",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "cd1bd2663fd002979cdd166a46a336aa43a963a993891ae48b566e09315e5aa6",
+  "sha256": "f04e5685dd4bc015843ec770255cb8c473839fbcd6fdbca7af82e3a93fdb9569",
   "file_size": "54.3 MB",
   "force_update": false,
   "release_notes": [
-    "Upgraded complete UI to match Google Stitch DestAlert Design System (light #FFFFFF surface, #DDF7FC cyan-tint, #005EB2 primary, hairline borders)",
-    "Integrated official DestAlert box-shaped sky-blue logo across splash, onboarding, home header, and Android launcher icons",
-    "Added 4-tab bottom navigation (Saved Places, Home, History, Profile) with tab-back-to-Home and double-back-to-exit",
-    "Preserved all GPS, Car/Bike routing, live map rotation, 10 alarm tones, exclusive Bluetooth audio routing, and clean ongoing notifications"
+    "Restored the blue location-pin + alarm bell DestAlert box logo across launcher, splash, onboarding, home, and web",
+    "Includes the complete Google Stitch DestAlert UI, 4-tab navigation, Car/Bike modes, live map rotation, 10 alarm tones, and exclusive Bluetooth audio routing"
   ]
 }
