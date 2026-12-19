@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "vercel_web",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
