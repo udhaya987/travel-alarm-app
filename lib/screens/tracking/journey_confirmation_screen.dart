@@ -76,39 +76,6 @@ class JourneyConfirmationScreen extends StatelessWidget {
                         child: const Text('Edit'),
                       ),
                     ),
-                    const Divider(height: 24, color: AppColors.lavenderBorder),
-                    const Text(
-                      'Transport Mode',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: TravelTransportMode.values.map((mode) {
-                        final selected = state.settings.transportMode == mode.key;
-                        return ChoiceChip(
-                          avatar: Icon(
-                            mode == TravelTransportMode.twoWheeler
-                                ? Icons.two_wheeler_rounded
-                                : Icons.directions_car_rounded,
-                            size: 16,
-                            color: selected ? Colors.white : AppColors.primaryDark,
-                          ),
-                          label: Text(mode.label),
-                          selected: selected,
-                          selectedColor: AppColors.primary,
-                          labelStyle: TextStyle(
-                            color: selected ? Colors.white : AppColors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                          onSelected: (_) => state.updateSettings(
-                            state.settings.copyWith(transportMode: mode.key),
-                          ),
-                        );
-                      }).toList(),
-                    ),
                   ],
                 ),
               ),

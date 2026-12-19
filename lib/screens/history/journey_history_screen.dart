@@ -12,8 +12,6 @@ class JourneyHistoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<AppState>(
       builder: (context, state, _) {
-        final modeLabel =
-            state.settings.transportMode == 'two_wheeler' ? 'Bike' : 'Car';
         return Scaffold(
           backgroundColor: AppColors.surface,
           appBar: AppBar(
@@ -65,9 +63,7 @@ class JourneyHistoryScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Icon(
-                                  modeLabel == 'Bike'
-                                      ? Icons.two_wheeler_rounded
-                                      : Icons.directions_car_rounded,
+                                  Icons.route_rounded,
                                   color: AppColors.primary,
                                   size: 20,
                                 ),
@@ -127,9 +123,6 @@ class JourneyHistoryScreen extends StatelessWidget {
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              Expanded(
-                                child: _StatCol(label: 'Mode', value: modeLabel),
-                              ),
                               Expanded(
                                 child: _StatCol(
                                   label: 'Distance',
