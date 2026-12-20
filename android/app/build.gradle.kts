@@ -11,6 +11,11 @@ val localProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.travelalarm.travel_alarm_app"
     compileSdk = 36
@@ -33,9 +38,22 @@ android {
         manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = mapsKey
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProps.getProperty("keyAlias", "destalert")
+            keyPassword = keystoreProps.getProperty("keyPassword", "")
+            storeFile = file(keystoreProps.getProperty("storeFile", "destalert-release.jks"))
+            storePassword = keystoreProps.getProperty("storePassword", "")
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (rootProject.file("key.properties").exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

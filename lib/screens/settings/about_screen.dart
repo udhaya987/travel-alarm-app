@@ -13,7 +13,7 @@ class AboutScreen extends StatelessWidget {
     final info = context.watch<AppState>().installedAppInfo;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('About Arrivio')),
+      appBar: AppBar(title: const Text('About DestAlert')),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -50,8 +50,8 @@ class AboutScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    '• Arrivio uses an Android foreground location service with a persistent notification so GPS tracking continues when the screen is locked.\n'
-                    '• For reliable wake-ups on battery-restricted devices, allow location access and disable aggressive battery optimization for Arrivio.\n'
+                    '• DestAlert uses an Android foreground location service with a persistent notification so GPS tracking continues when the screen is locked.\n'
+                    '• For reliable wake-ups on battery-restricted devices, allow location access and disable aggressive battery optimization for DestAlert.\n'
                     '• When Bluetooth earphones, headphones, or a speaker are connected, alarm audio routes exclusively to Bluetooth; otherwise it plays on the phone speaker.',
                     style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.textSecondary),
                   ),

@@ -320,10 +320,10 @@ void main() {
       await tester.scrollUntilVisible(find.text('Font Size'), 200);
       expect(find.text('Font Size'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('About Arrivio'), 200);
-      await tester.ensureVisible(find.text('About Arrivio'));
+      await tester.scrollUntilVisible(find.text('About DestAlert'), 200);
+      await tester.ensureVisible(find.text('About DestAlert'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('About Arrivio'));
+      await tester.tap(find.text('About DestAlert'));
       await tester.pumpAndSettle();
       expect(find.byType(AboutScreen), findsOneWidget);
 
@@ -409,7 +409,7 @@ void main() {
 
       await tester.tap(find.text('Exit'));
       await tester.pumpAndSettle();
-      expect(find.text('Stop Arrivio Tracking?'), findsOneWidget);
+      expect(find.text('Stop DestAlert Tracking?'), findsOneWidget);
 
       await tester.tap(find.text('CANCEL'));
       await tester.pumpAndSettle();

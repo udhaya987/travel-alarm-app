@@ -24,7 +24,7 @@ class BackgroundTrackingService {
         autoStart: false,
         isForegroundMode: true,
         notificationChannelId: NotificationService.trackingChannelId,
-        initialNotificationTitle: 'Arrivio',
+        initialNotificationTitle: 'DestAlert',
         initialNotificationContent: 'Starting live GPS tracking...',
         foregroundServiceNotificationId: NotificationService.trackingNotificationId,
         foregroundServiceTypes: [AndroidForegroundType.location],
@@ -324,7 +324,7 @@ void onStart(ServiceInstance service) async {
     paused = true;
     if (service is AndroidServiceInstance && await service.isForegroundService()) {
       service.setForegroundNotificationInfo(
-        title: 'Arrivio Paused',
+        title: 'DestAlert Paused',
         content: 'Tracking paused for $destName',
       );
     }

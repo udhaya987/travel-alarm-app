@@ -388,7 +388,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Divider(height: 1, color: AppColors.lavenderBorder),
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: AppColors.primary),
-                      title: const Text('About Arrivio'),
+                      title: const Text('About DestAlert'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const AboutScreen()),

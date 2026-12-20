@@ -73,7 +73,7 @@ class NotificationService {
       const AndroidNotificationChannel(
         updateChannelId,
         'App Updates',
-        description: 'Notifies when a new Arrivio update is available.',
+        description: 'Notifies when a new DestAlert update is available.',
         importance: Importance.defaultImportance,
       ),
     );
@@ -209,7 +209,7 @@ class NotificationService {
     const androidDetails = AndroidNotificationDetails(
       updateChannelId,
       'App Updates',
-      channelDescription: 'Notifies when a new Arrivio update is available.',
+      channelDescription: 'Notifies when a new DestAlert update is available.',
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
       onlyAlertOnce: true,
@@ -217,8 +217,8 @@ class NotificationService {
     );
     await _plugin.show(
       updateNotificationId,
-      'Arrivio v$version Available',
-      'Build $buildNumber is ready. Open Arrivio to download and install.',
+      'DestAlert v$version Available',
+      'Build $buildNumber is ready. Open DestAlert to download and install.',
       const NotificationDetails(android: androidDetails),
     );
   }

@@ -164,7 +164,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Stop Arrivio Tracking?'),
+        title: const Text('Stop DestAlert Tracking?'),
         content: const Text(
           'Are you sure you want to stop tracking your journey? Your destination alarm will no longer be active.',
         ),

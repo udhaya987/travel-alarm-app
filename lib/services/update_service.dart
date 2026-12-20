@@ -43,7 +43,7 @@ class UpdateService {
   Future<InstalledAppInfo> getInstalledAppInfo() async {
     final info = await PackageInfo.fromPlatform();
     return InstalledAppInfo(
-      appName: info.appName.isEmpty ? 'Arrivio' : info.appName,
+      appName: info.appName.isEmpty ? 'DestAlert' : info.appName,
       version: info.version,
       buildNumber: int.tryParse(info.buildNumber) ?? 1,
     );
@@ -144,9 +144,11 @@ class UpdateService {
         }
       }
 
-      final result = await OpenFilex.open(apkFile.path);
+      final result = await OpenFilex.open(
+        'https://udhaya987.github.io/travel-alarm-app/',
+      );
       if (result.type != ResultType.done) {
-        return 'Unable to open installer: ${result.message}. Ensure "Install unknown apps" is allowed.';
+        return 'Open https://udhaya987.github.io/travel-alarm-app/ in your browser to install DestAlert.';
       }
       return null;
     } catch (e) {

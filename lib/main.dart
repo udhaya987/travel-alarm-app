@@ -29,7 +29,7 @@ class TravelAlarmApp extends StatelessWidget {
       child: Consumer<AppState>(
         builder: (context, state, _) {
           return MaterialApp(
-            title: 'Arrivio',
+            title: 'DestAlert',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.buildLightTheme(state.settings.themeColorKey),
             builder: (context, child) {

@@ -1,16 +1,16 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.1.5",
-  "build_number": 37,
+  "latest_version": "2.2.0",
+  "build_number": 38,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-20",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "f3740e2e8371c967b394f6ef642d8583875924743d68dff35747fbab364ced05",
+  "sha256": "fd96c94528efa97ef6c10f1676438e91df67cb772a15c771c29831fd16d5fac8",
   "file_size": "54.4 MB",
   "force_update": false,
   "release_notes": [
-    "Added DecoratedCustomViewStyle to Android navigation notification with DestAlert blue icon & Exit navigation button",
-    "Enabled automatic compass/GPS-bearing map rotation and synchronized smooth arrow orientation when rotating the phone",
-    "Maintained enlarged Remaining Distance display (24px tabular bold) and live background sync"
+    "Signed release APK with dedicated DestAlert release keystore (replacing debug signing)",
+    "Removed REQUEST_INSTALL_PACKAGES permission and in-app APK sideloading to resolve Google Play Protect blocks",
+    "Unified DestAlert app name and blue location-pin + bell logo across all screens, notifications, and Android resources"
   ]
 }
