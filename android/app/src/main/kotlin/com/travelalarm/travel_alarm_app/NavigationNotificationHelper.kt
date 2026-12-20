@@ -76,6 +76,7 @@ object NavigationNotificationHelper {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_arrivio)
             .setColor(0xFF005EB2.toInt())
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setContentTitle(instruction)
             .setContentText(metaLine)
             .setCustomContentView(collapsedView)

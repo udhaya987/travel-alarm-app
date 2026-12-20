@@ -31,7 +31,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
   final MapController _mapController = MapController();
   bool _navigatedToAlarm = false;
   bool _autoFollow = true;
-  bool _headingFollowsDevice = false;
+  bool _headingFollowsDevice = true;
   double _currentZoom = 14.5;
   double _smoothedHeadingDeg = 0.0;
   double _unwrappedHeadingDeg = 0.0;

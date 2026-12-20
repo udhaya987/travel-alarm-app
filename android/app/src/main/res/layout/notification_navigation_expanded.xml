@@ -34,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Arrivio Navigation"
+                android:text="DestAlert Navigation"
                 android:textAppearance="@style/TextAppearance.Compat.Notification.Title"
                 android:textSize="15sp"
                 android:textStyle="bold" />

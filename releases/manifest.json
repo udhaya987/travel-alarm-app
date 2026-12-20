@@ -1,16 +1,16 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.1.4",
-  "build_number": 36,
+  "latest_version": "2.1.5",
+  "build_number": 37,
   "minimum_supported_version": "1.0.0",
-  "release_date": "2026-12-19",
+  "release_date": "2026-12-20",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "ccb9d754fd29b3c3c829e855c67493a557b8e74dba159dc6049deed2fb0a3761",
+  "sha256": "f3740e2e8371c967b394f6ef642d8583875924743d68dff35747fbab364ced05",
   "file_size": "54.4 MB",
   "force_update": false,
   "release_notes": [
-    "Applied monochrome DestAlert notification logo across tracking, alarm, and update notifications",
-    "Enlarged Remaining Distance display (24px tabular bold) on Active Journey screen",
-    "Synchronized smooth compass-driven navigation arrow rotation across portrait and landscape without rotating UI"
+    "Added DecoratedCustomViewStyle to Android navigation notification with DestAlert blue icon & Exit navigation button",
+    "Enabled automatic compass/GPS-bearing map rotation and synchronized smooth arrow orientation when rotating the phone",
+    "Maintained enlarged Remaining Distance display (24px tabular bold) and live background sync"
   ]
 }
