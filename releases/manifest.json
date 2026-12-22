@@ -1,14 +1,15 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.2.2",
-  "build_number": 40,
+  "latest_version": "2.2.3",
+  "build_number": 41,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-22",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "24f2848ef5bd98fc249c074e813fb58951efb5c7bd1ce5a9835915a0231ced2a",
+  "sha256": "ae6d9da20307757a4a47f48cb9f7b2ec7689620006fdeda317fcfe485f85ac5f",
   "file_size": "54.4 MB",
   "force_update": false,
   "release_notes": [
+    "Fixed app startup hang/crash by making splash initialization non-blocking with safe timeout and error recovery",
     "Fixed in-app Update Now button to launch the official HTTPS download page in the system browser via native Android ACTION_VIEW",
     "Consolidated single DestAlert DecoratedCustomViewStyle navigation notification across foreground and background isolates"
   ]

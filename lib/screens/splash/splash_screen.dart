@@ -33,10 +33,12 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _boot() async {
     final appState = context.read<AppState>();
-    await Future.wait([
-      appState.initialize(),
-      Future.delayed(const Duration(milliseconds: 1100)),
-    ]);
+    try {
+      await Future.wait([
+        appState.initialize().timeout(const Duration(seconds: 4)),
+        Future.delayed(const Duration(milliseconds: 1100)),
+      ]);
+    } catch (_) {}
     if (!mounted) return;
     final next = appState.profile.onboardingCompleted
         ? const HomeScreen()

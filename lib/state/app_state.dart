@@ -206,19 +206,29 @@ class AppState extends ChangeNotifier {
 
   Future<void> initialize() async {
     if (_initialized) return;
-    _profile = await _storage.loadProfile();
-    _settings = await _storage.loadSettings();
-    AppColors.applyThemeColor(_settings.themeColorKey);
-    _savedDestinations = await _storage.loadSavedDestinations();
-    _journeyHistory = await _storage.loadJourneyHistory();
-    _lastUpdateCheck = await _storage.loadLastUpdateCheck();
-    _installedAppInfo = await _updateService.getInstalledAppInfo();
+    try {
+      _profile = await _storage.loadProfile();
+      _settings = await _storage.loadSettings();
+      AppColors.applyThemeColor(_settings.themeColorKey);
+      _savedDestinations = await _storage.loadSavedDestinations();
+      _journeyHistory = await _storage.loadJourneyHistory();
+      _lastUpdateCheck = await _storage.loadLastUpdateCheck();
+    } catch (_) {}
 
-    await NotificationService.instance.initialize();
-    await refreshLocationPermissionAndFix();
+    try {
+      _installedAppInfo = await _updateService.getInstalledAppInfo();
+    } catch (_) {}
 
-    final conn = await Connectivity().checkConnectivity();
-    _isOnline = !conn.contains(ConnectivityResult.none);
+    try {
+      await NotificationService.instance.initialize();
+    } catch (_) {}
+
+    unawaited(refreshLocationPermissionAndFix());
+
+    try {
+      final conn = await Connectivity().checkConnectivity();
+      _isOnline = !conn.contains(ConnectivityResult.none);
+    } catch (_) {}
     _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
       final onlineNow = !results.contains(ConnectivityResult.none);
       final changed = onlineNow != _isOnline;
