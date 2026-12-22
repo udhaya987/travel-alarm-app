@@ -252,9 +252,10 @@ void onStart(ServiceInstance service) async {
       },
       onError: (_) async {
         if (service is AndroidServiceInstance && await service.isForegroundService()) {
-          service.setForegroundNotificationInfo(
+          await NotificationService.instance.showOngoingNavigationNotification(
             title: 'Waiting for GPS signal...',
-            content: 'Keep GPS enabled to monitor arrival at $destName',
+            body: 'Keep GPS enabled • $destName',
+            progressPercent: progressPercent,
           );
         }
       },
@@ -311,9 +312,10 @@ void onStart(ServiceInstance service) async {
 
     if (service is AndroidServiceInstance) {
       if (await service.isForegroundService()) {
-        service.setForegroundNotificationInfo(
-          title: 'Heading to $destName',
-          content: 'Monitoring distance • Wake alarm at ${DistanceFormatter.formatMeters(radiusMeters.toDouble())}',
+        await NotificationService.instance.showOngoingNavigationNotification(
+          title: 'Head along route',
+          body: 'Calculating distance • $destName',
+          progressPercent: 0,
         );
       }
     }
@@ -323,9 +325,10 @@ void onStart(ServiceInstance service) async {
   service.on('pauseMonitoring').listen((_) async {
     paused = true;
     if (service is AndroidServiceInstance && await service.isForegroundService()) {
-      service.setForegroundNotificationInfo(
+      await NotificationService.instance.showOngoingNavigationNotification(
         title: 'DestAlert Paused',
-        content: 'Tracking paused for $destName',
+        body: 'Tracking paused • $destName',
+        progressPercent: progressPercent,
       );
     }
   });

@@ -18,6 +18,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.view.Surface
 import android.view.WindowManager
+import com.travelalarm.destalert_nav_notif.DestalertNavNotifPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -36,7 +37,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent?.action == NavigationNotificationHelper.ACTION_REQUEST_EXIT_NAVIGATION) {
+        if (intent?.action == DestalertNavNotifPlugin.ACTION_REQUEST_EXIT_NAVIGATION) {
             pendingExitRequest = true
         }
     }
@@ -44,7 +45,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == NavigationNotificationHelper.ACTION_REQUEST_EXIT_NAVIGATION) {
+        if (intent.action == DestalertNavNotifPlugin.ACTION_REQUEST_EXIT_NAVIGATION) {
             pendingExitRequest = true
             navChannel?.invokeMethod("onExitNavigationRequested", null)
         }
@@ -108,26 +109,10 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
 
         navChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "com.travelalarm.travel_alarm_app/navigation_notification"
+            "com.travelalarm.travel_alarm_app/navigation_actions"
         ).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "showNavigationNotification" -> {
-                        val instruction = call.argument<String>("instruction") ?: "Arrivio Navigation"
-                        val metaLine = call.argument<String>("metaLine") ?: ""
-                        val progress = call.argument<Int>("progress") ?: 0
-                        NavigationNotificationHelper.showNavigationNotification(
-                            this@MainActivity,
-                            instruction,
-                            metaLine,
-                            progress
-                        )
-                        result.success(true)
-                    }
-                    "cancelNavigationNotification" -> {
-                        NavigationNotificationHelper.cancelNavigationNotification(this@MainActivity)
-                        result.success(true)
-                    }
                     "consumePendingExitRequest" -> {
                         val pending = pendingExitRequest
                         pendingExitRequest = false

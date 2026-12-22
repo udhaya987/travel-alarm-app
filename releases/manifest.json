@@ -1,16 +1,16 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.2.0",
-  "build_number": 38,
+  "latest_version": "2.2.1",
+  "build_number": 39,
   "minimum_supported_version": "1.0.0",
-  "release_date": "2026-12-20",
+  "release_date": "2026-12-22",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "fd96c94528efa97ef6c10f1676438e91df67cb772a15c771c29831fd16d5fac8",
+  "sha256": "2679e88670a80b9cbd77fbcd7a4a38c65495f1ee3b56efbd2e9fcaeb57f06897",
   "file_size": "54.4 MB",
   "force_update": false,
   "release_notes": [
-    "Signed release APK with dedicated DestAlert release keystore (replacing debug signing)",
-    "Removed REQUEST_INSTALL_PACKAGES permission and in-app APK sideloading to resolve Google Play Protect blocks",
-    "Unified DestAlert app name and blue location-pin + bell logo across all screens, notifications, and Android resources"
+    "Consolidated Android navigation notification into DestalertNavNotifPlugin so foreground and background isolates use ONE identical DecoratedCustomViewStyle layout",
+    "Removed duplicate flutter_local_notifications tracking fallback and setForegroundNotificationInfo overrides",
+    "Verified monochrome ic_stat_arrivio small icon + full-colour ic_launcher large icon across all DestAlert notifications"
   ]
 }

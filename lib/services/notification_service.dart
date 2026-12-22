@@ -6,7 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 class NotificationService {
   NotificationService._() {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      _navChannel.setMethodCallHandler((call) async {
+      _navActionsChannel.setMethodCallHandler((call) async {
         if (call.method == 'onExitNavigationRequested') {
           _exitNavController.add(null);
         }
@@ -17,6 +17,8 @@ class NotificationService {
   static final NotificationService instance = NotificationService._();
   static const MethodChannel _navChannel =
       MethodChannel('com.travelalarm.travel_alarm_app/navigation_notification');
+  static const MethodChannel _navActionsChannel =
+      MethodChannel('com.travelalarm.travel_alarm_app/navigation_actions');
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   final StreamController<void> _exitNavController = StreamController<void>.broadcast();
@@ -84,7 +86,7 @@ class NotificationService {
   Future<bool> consumePendingExitRequest() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
     try {
-      final pending = await _navChannel.invokeMethod<bool>('consumePendingExitRequest');
+      final pending = await _navActionsChannel.invokeMethod<bool>('consumePendingExitRequest');
       return pending ?? false;
     } catch (_) {
       return false;
@@ -135,7 +137,8 @@ class NotificationService {
     if (kIsWeb) return;
     await initialize();
 
-    // Use native Android DecoratedCustomViewStyle RemoteViews notification when MainActivity is attached
+    // Consolidated single native Android DecoratedCustomViewStyle RemoteViews notification
+    // registered across both foreground and background FlutterEngines via DestalertNavNotifPlugin.
     if (defaultTargetPlatform == TargetPlatform.android) {
       try {
         await _navChannel.invokeMethod('showNavigationNotification', {
@@ -143,42 +146,8 @@ class NotificationService {
           'metaLine': body,
           'progress': progressPercent.clamp(0, 100),
         });
-        return;
-      } catch (_) {
-        // Background isolate fallback via flutter_local_notifications
-      }
+      } catch (_) {}
     }
-
-    final androidDetails = AndroidNotificationDetails(
-      trackingChannelId,
-      'Live Journey Tracking',
-      channelDescription: 'Keeps GPS destination tracking active in the background.',
-      importance: Importance.low,
-      priority: Priority.low,
-      ongoing: true,
-      autoCancel: false,
-      onlyAlertOnce: true,
-      showProgress: true,
-      maxProgress: 100,
-      progress: progressPercent.clamp(0, 100),
-      category: AndroidNotificationCategory.navigation,
-      visibility: NotificationVisibility.public,
-      icon: '@drawable/ic_stat_arrivio',
-      actions: const [
-        AndroidNotificationAction(
-          'exit_nav',
-          'Exit navigation',
-          showsUserInterface: true,
-          cancelNotification: false,
-        ),
-      ],
-    );
-    await _plugin.show(
-      trackingNotificationId,
-      title,
-      body,
-      NotificationDetails(android: androidDetails),
-    );
   }
 
   Future<void> cancelTrackingNotification() async {

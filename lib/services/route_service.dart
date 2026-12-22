@@ -295,7 +295,7 @@ class RouteService {
   }
 
   static const MethodChannel _navChannel =
-      MethodChannel('com.travelalarm.travel_alarm_app/navigation_notification');
+      MethodChannel('com.travelalarm.travel_alarm_app/navigation_actions');
 
   static Future<bool> openWazeNavigation({
     required double destLat,

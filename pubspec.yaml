@@ -1,7 +1,7 @@
 name: travel_alarm_app
 description: "Travel Alarm - Never Miss Your Destination. GPS-driven destination wake-up alarm."
 publish_to: 'none'
-version: 2.2.0+38
+version: 2.2.1+39
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -27,6 +27,8 @@ dependencies:
   connectivity_plus: ^6.1.0
   permission_handler: ^11.3.1
   file_picker: ^8.1.4
+  destalert_nav_notif:
+    path: packages/destalert_nav_notif
 
 dev_dependencies:
   flutter_test:

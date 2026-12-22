@@ -1,0 +1,19 @@
+name: destalert_nav_notif
+description: Shared Android navigation notification plugin for DestAlert foreground & background isolates.
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.19.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.travelalarm.destalert_nav_notif
+        pluginClass: DestalertNavNotifPlugin
