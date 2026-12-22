@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/update_manifest.dart';
@@ -144,13 +145,16 @@ class UpdateService {
         }
       }
 
-      final result = await OpenFilex.open(
-        'https://udhaya987.github.io/travel-alarm-app/',
-      );
-      if (result.type != ResultType.done) {
-        return 'Open https://udhaya987.github.io/travel-alarm-app/ in your browser to install DestAlert.';
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        const channel = MethodChannel('com.travelalarm.travel_alarm_app/navigation_actions');
+        final opened = await channel.invokeMethod<bool>('openUrl', {
+          'url': 'https://udhaya987.github.io/travel-alarm-app/',
+        });
+        if (opened == true) {
+          return null;
+        }
       }
-      return null;
+      return 'Open https://udhaya987.github.io/travel-alarm-app/ in your browser to install DestAlert.';
     } catch (e) {
       return 'Download interrupted: $e';
     }

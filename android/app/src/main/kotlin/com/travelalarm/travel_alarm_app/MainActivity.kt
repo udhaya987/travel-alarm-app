@@ -118,6 +118,22 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                         pendingExitRequest = false
                         result.success(pending)
                     }
+                    "openUrl" -> {
+                        val url = call.argument<String>("url")
+                        if (!url.isNullOrBlank()) {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            try {
+                                startActivity(intent)
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        } else {
+                            result.success(false)
+                        }
+                    }
                     "openWazeNavigation" -> {
                         val lat = call.argument<Double>("lat")
                         val lon = call.argument<Double>("lon")
