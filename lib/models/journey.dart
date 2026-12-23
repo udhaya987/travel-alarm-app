@@ -2,6 +2,17 @@ import 'destination.dart';
 
 enum JourneyStatus { idle, tracking, paused, ringing, snoozed, completed }
 
+enum NavigationTrackingState {
+  started,
+  foregroundActive,
+  backgroundActive,
+  screenLockedTracking,
+  gpsUnavailable,
+  destinationApproaching,
+  destinationReached,
+  manuallyStopped,
+}
+
 class JourneyRecord {
   const JourneyRecord({
     required this.id,

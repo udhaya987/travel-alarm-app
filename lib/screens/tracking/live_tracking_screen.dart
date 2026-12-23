@@ -63,9 +63,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    final appState = context.read<AppState>();
     if (state == AppLifecycleState.resumed) {
+      appState.setAppInBackground(false);
       _startCompassStream();
-    } else if (state == AppLifecycleState.paused) {
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      appState.setAppInBackground(true);
       _compassSub?.cancel();
       _compassSub = null;
     }

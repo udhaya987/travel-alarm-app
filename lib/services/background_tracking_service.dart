@@ -3,11 +3,14 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/distance_formatter.dart';
 import 'alarm_service.dart';
 import 'distance_service.dart';
 import 'notification_service.dart';
+import 'route_service.dart';
+import 'storage_service.dart';
 
 class BackgroundTrackingService {
   BackgroundTrackingService._();
@@ -46,6 +49,9 @@ class BackgroundTrackingService {
     bool voiceAnnouncementEnabled = true,
     int snoozeMinutes = 2,
     String? customRingtonePath,
+    List<List<double>>? routePolyline,
+    double? initialRoadDistanceMeters,
+    String? primaryInstruction,
   }) async {
     if (kIsWeb) return;
     await initialize();
@@ -66,6 +72,11 @@ class BackgroundTrackingService {
       'voiceAnnouncementEnabled': voiceAnnouncementEnabled,
       'snoozeMinutes': snoozeMinutes,
       'customRingtonePath': customRingtonePath,
+      if (routePolyline != null && routePolyline.isNotEmpty)
+        'routePolyline': routePolyline,
+      if (initialRoadDistanceMeters != null)
+        'initialRoadDistanceMeters': initialRoadDistanceMeters,
+      if (primaryInstruction != null) 'primaryInstruction': primaryInstruction,
     });
   }
 
@@ -74,6 +85,8 @@ class BackgroundTrackingService {
     int? progressPercent,
     double? roadDistanceMeters,
     int? etaMinutes,
+    double? initialRoadDistanceMeters,
+    List<List<double>>? routePolyline,
   }) {
     if (kIsWeb) return;
     _service.invoke('updateNavigationInfo', {
@@ -81,6 +94,10 @@ class BackgroundTrackingService {
       'progressPercent': progressPercent,
       'roadDistanceMeters': roadDistanceMeters,
       'etaMinutes': etaMinutes,
+      if (initialRoadDistanceMeters != null)
+        'initialRoadDistanceMeters': initialRoadDistanceMeters,
+      if (routePolyline != null && routePolyline.isNotEmpty)
+        'routePolyline': routePolyline,
     });
   }
 
@@ -124,7 +141,11 @@ class BackgroundTrackingService {
 @pragma('vm:entry-point')
 void onStart(ServiceInstance service) async {
   DartPluginRegistrant.ensureInitialized();
+  try {
+    await NotificationService.instance.initialize();
+  } catch (_) {}
 
+  final routeService = RouteService();
   String destName = 'Destination';
   double? destLat;
   double? destLon;
@@ -132,7 +153,13 @@ void onStart(ServiceInstance service) async {
   String? currentInstruction;
   int progressPercent = 0;
   double? initialDistanceMeters;
-  int? latestEtaMinutes;
+  double? initialRoadDistanceMeters;
+  double? latestRoadDistanceMeters;
+  List<LatLng> routePolyline = const [];
+  Position? lastAcceptedPos;
+  DateTime? lastRouteRecalcAt;
+  bool recalculatingRoute = false;
+  bool receivedStartCommand = false;
   int lastUiSyncEpochMs = 0;
   String toneId = AppConstants.defaultToneId;
   String? customRingtonePath;
@@ -148,6 +175,54 @@ void onStart(ServiceInstance service) async {
   StreamSubscription<Position>? positionSub;
   Timer? snoozeTimer;
   Timer? uiAckTimer;
+
+  List<LatLng> parsePolyline(dynamic raw) {
+    if (raw is! List) return const [];
+    final pts = <LatLng>[];
+    for (final item in raw) {
+      if (item is List && item.length >= 2) {
+        final lat = (item[0] as num?)?.toDouble();
+        final lon = (item[1] as num?)?.toDouble();
+        if (lat != null && lon != null && DistanceService.isValidCoordinate(lat, lon)) {
+          pts.add(LatLng(lat, lon));
+        }
+      }
+    }
+    return pts;
+  }
+
+  Future<void> maybeRefreshBackgroundRoute(Position pos) async {
+    if (recalculatingRoute || destLat == null || destLon == null) return;
+    final now = DateTime.now();
+    if (lastRouteRecalcAt != null &&
+        now.difference(lastRouteRecalcAt!).inSeconds < 25) {
+      return;
+    }
+    recalculatingRoute = true;
+    lastRouteRecalcAt = now;
+    try {
+      final est = await routeService.estimateRoute(
+        originLat: pos.latitude,
+        originLon: pos.longitude,
+        destLat: destLat!,
+        destLon: destLon!,
+        recentSpeedMps: pos.speed.isFinite && pos.speed > 0 ? pos.speed : 0.0,
+      );
+      if (est.isExactRoute && est.polylinePoints.length >= 2) {
+        routePolyline = est.polylinePoints;
+        initialRoadDistanceMeters ??= est.distanceMeters;
+        latestRoadDistanceMeters = est.distanceMeters;
+        if (est.primaryInstruction != null &&
+            est.primaryInstruction!.trim().isNotEmpty) {
+          currentInstruction = est.primaryInstruction!.trim();
+        }
+      }
+    } catch (_) {
+      // Keep last known route geometry if temporarily offline
+    } finally {
+      recalculatingRoute = false;
+    }
+  }
 
   Future<void> triggerServiceAlarm(String distanceLabel) async {
     if (triggered) return;
@@ -194,6 +269,45 @@ void onStart(ServiceInstance service) async {
           return;
         }
 
+        final accuracyAccepted = DistanceService.isAccuracyAcceptable(pos.accuracy);
+        // Reject implausible GPS spikes (>150m jump at >75 m/s) when we have a recent fix
+        if (accuracyAccepted && lastAcceptedPos != null) {
+          final jumpMeters = DistanceService.haversineMeters(
+            lastAcceptedPos!.latitude,
+            lastAcceptedPos!.longitude,
+            pos.latitude,
+            pos.longitude,
+          );
+          final dtSec = pos.timestamp
+              .difference(lastAcceptedPos!.timestamp)
+              .inMilliseconds /
+              1000.0;
+          if (dtSec > 0.2 && jumpMeters > 150 && (jumpMeters / dtSec) > 75.0) {
+            return;
+          }
+        }
+        if (accuracyAccepted) {
+          lastAcceptedPos = pos;
+        }
+
+        double? matchedRoadMeters;
+        if (routePolyline.length >= 2) {
+          final match = DistanceService.matchPositionToRoute(
+            lat: pos.latitude,
+            lon: pos.longitude,
+            polyline: routePolyline,
+          );
+          if (match != null) {
+            matchedRoadMeters = match.remainingRouteMeters;
+            latestRoadDistanceMeters = matchedRoadMeters;
+            if (match.isOffRoute && accuracyAccepted) {
+              unawaited(maybeRefreshBackgroundRoute(pos));
+            }
+          }
+        } else if (accuracyAccepted) {
+          unawaited(maybeRefreshBackgroundRoute(pos));
+        }
+
         final eval = DistanceService.evaluate(
           currentLat: pos.latitude,
           currentLon: pos.longitude,
@@ -202,29 +316,30 @@ void onStart(ServiceInstance service) async {
           destLon: destLon!,
           alarmRadiusMeters: radiusMeters,
           previousConsecutiveInside: consecutiveInside,
+          routeRemainingMeters: matchedRoadMeters ?? latestRoadDistanceMeters,
         );
         consecutiveInside = eval.consecutiveInsideCount;
 
         final formattedDist = DistanceFormatter.formatMeters(eval.distanceMeters);
-        final radiusLabel = DistanceFormatter.formatMeters(radiusMeters.toDouble());
-        initialDistanceMeters ??= eval.distanceMeters;
-        if (initialDistanceMeters != null && initialDistanceMeters! > 0) {
-          progressPercent = (((initialDistanceMeters! - eval.distanceMeters) /
-                      initialDistanceMeters!) *
-                  100)
-              .round()
-              .clamp(0, 100);
+        final baselineMeters = initialRoadDistanceMeters ?? initialDistanceMeters;
+        if (baselineMeters == null) {
+          initialDistanceMeters = eval.distanceMeters;
+        } else if (baselineMeters > 0) {
+          progressPercent =
+              (((baselineMeters - eval.distanceMeters) / baselineMeters) * 100)
+                  .round()
+                  .clamp(0, 100);
         }
 
         if (service is AndroidServiceInstance) {
           if (await service.isForegroundService()) {
             final uiStale =
-                DateTime.now().millisecondsSinceEpoch - lastUiSyncEpochMs > 12000;
+                DateTime.now().millisecondsSinceEpoch - lastUiSyncEpochMs > 6000;
             if (uiStale) {
-              final String title = currentInstruction ?? 'Heading to $destName';
+              final String title = currentInstruction ?? 'Head along route';
               final String content;
               if (!eval.accuracyAccepted) {
-                content = 'Weak GPS (±${pos.accuracy.round()}m) • Wake alarm at $radiusLabel';
+                content = 'Weak GPS (±${pos.accuracy.round()}m) • $destName';
               } else {
                 content = '$formattedDist • $destName';
               }
@@ -243,6 +358,8 @@ void onStart(ServiceInstance service) async {
           'accuracy': pos.accuracy,
           'speed': pos.speed,
           'distanceMeters': eval.distanceMeters,
+          if (matchedRoadMeters != null) 'routeRemainingMeters': matchedRoadMeters,
+          if (currentInstruction != null) 'instruction': currentInstruction,
           'accuracyAccepted': eval.accuracyAccepted,
         });
 
@@ -278,22 +395,39 @@ void onStart(ServiceInstance service) async {
     if (pct != null) {
       progressPercent = pct.clamp(0, 100);
     }
-    final eta = (event['etaMinutes'] as num?)?.toInt();
-    if (eta != null) {
-      latestEtaMinutes = eta;
+    final roadDist = (event['roadDistanceMeters'] as num?)?.toDouble();
+    if (roadDist != null && roadDist >= 0) {
+      latestRoadDistanceMeters = roadDist;
+    }
+    final initRoad = (event['initialRoadDistanceMeters'] as num?)?.toDouble();
+    if (initRoad != null && initRoad > 0) {
+      initialRoadDistanceMeters = initRoad;
+    }
+    final poly = parsePolyline(event['routePolyline']);
+    if (poly.length >= 2) {
+      routePolyline = poly;
     }
   });
 
   service.on('startMonitoring').listen((event) async {
     if (event == null) return;
+    receivedStartCommand = true;
     destName = (event['destName'] as String?) ?? 'Destination';
     destLat = (event['destLat'] as num?)?.toDouble();
     destLon = (event['destLon'] as num?)?.toDouble();
     radiusMeters = (event['radiusMeters'] as num?)?.toInt() ?? 500;
-    currentInstruction = null;
+    final initInstr = (event['primaryInstruction'] as String?)?.trim();
+    currentInstruction = (initInstr != null && initInstr.isNotEmpty)
+        ? initInstr
+        : 'Head along route';
     progressPercent = 0;
     initialDistanceMeters = null;
-    latestEtaMinutes = null;
+    initialRoadDistanceMeters =
+        (event['initialRoadDistanceMeters'] as num?)?.toDouble();
+    latestRoadDistanceMeters = initialRoadDistanceMeters;
+    routePolyline = parsePolyline(event['routePolyline']);
+    lastAcceptedPos = null;
+    lastRouteRecalcAt = null;
     toneId = (event['toneId'] as String?) ?? AppConstants.defaultToneId;
     customRingtonePath = event['customRingtonePath'] as String?;
     soundEnabled = (event['soundEnabled'] as bool?) ?? true;
@@ -312,14 +446,62 @@ void onStart(ServiceInstance service) async {
 
     if (service is AndroidServiceInstance) {
       if (await service.isForegroundService()) {
+        final initialBody = latestRoadDistanceMeters != null
+            ? '${DistanceFormatter.formatMeters(latestRoadDistanceMeters!)} • $destName'
+            : 'Calculating distance • $destName';
         await NotificationService.instance.showOngoingNavigationNotification(
-          title: 'Head along route',
-          body: 'Calculating distance • $destName',
+          title: currentInstruction ?? 'Head along route',
+          body: initialBody,
           progressPercent: 0,
         );
       }
     }
     startStream();
+  });
+
+  // Recover persisted active journey if Android restarts the sticky foreground service
+  Timer(const Duration(milliseconds: 1500), () async {
+    if (receivedStartCommand || destLat != null) return;
+    try {
+      final storage = StorageService();
+      final saved = await storage.loadActiveJourney();
+      if (saved == null || saved['destination'] is! Map<String, dynamic>) return;
+      final destMap = saved['destination'] as Map<String, dynamic>;
+      final dLat = (destMap['latitude'] as num?)?.toDouble();
+      final dLon = (destMap['longitude'] as num?)?.toDouble();
+      if (dLat == null || dLon == null || !DistanceService.isValidCoordinate(dLat, dLon)) {
+        return;
+      }
+      final settings = await storage.loadSettings();
+      destName = (destMap['name'] as String?) ?? 'Destination';
+      destLat = dLat;
+      destLon = dLon;
+      radiusMeters = (saved['alarmDistanceMeters'] as num?)?.toInt() ??
+          settings.alarmDistanceMeters;
+      initialDistanceMeters = (saved['initialDistanceMeters'] as num?)?.toDouble();
+      initialRoadDistanceMeters =
+          (saved['initialRoadDistanceMeters'] as num?)?.toDouble();
+      latestRoadDistanceMeters = initialRoadDistanceMeters;
+      currentInstruction =
+          (saved['primaryInstruction'] as String?) ?? 'Head along route';
+      routePolyline = parsePolyline(saved['routePolyline']);
+      toneId = settings.toneId;
+      customRingtonePath = settings.customRingtonePath;
+      soundEnabled = settings.soundEnabled;
+      vibrationEnabled = settings.vibrationEnabled;
+      volume = settings.alarmVolume;
+      voiceAnnouncementEnabled = settings.voiceAnnouncementEnabled;
+      snoozeMinutes = settings.snoozeMinutes;
+
+      if (service is AndroidServiceInstance && await service.isForegroundService()) {
+        await NotificationService.instance.showOngoingNavigationNotification(
+          title: currentInstruction ?? 'Head along route',
+          body: 'Resuming tracking • $destName',
+          progressPercent: progressPercent,
+        );
+      }
+      startStream();
+    } catch (_) {}
   });
 
   service.on('pauseMonitoring').listen((_) async {

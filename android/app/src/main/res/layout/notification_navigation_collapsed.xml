@@ -34,7 +34,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Arrivio Navigation"
+                android:text="Head along route"
                 android:textAppearance="@style/TextAppearance.Compat.Notification.Title"
                 android:textSize="14sp"
                 android:textStyle="bold" />

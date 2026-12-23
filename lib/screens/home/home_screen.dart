@@ -1,12 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/distance_formatter.dart';
-import '../../models/alarm_settings.dart';
 import '../../models/destination.dart';
 import '../../models/journey.dart';
 import '../../services/location_service.dart';
+import '../../services/notification_service.dart';
 import '../../state/app_state.dart';
 import '../../widgets/arrivio_card.dart';
 import '../../widgets/custom_buttons.dart';
@@ -36,6 +37,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _locationDialogOpen = false;
   bool _userDismissedLocationPrompt = false;
   bool _dismissedUpdateBanner = false;
+  bool _exitDialogOpen = false;
+  StreamSubscription<void>? _exitNavSub;
   int _tabIndex = 1;
   DateTime? _lastBackPress;
 
@@ -43,19 +46,73 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkLocationOnEntry());
+    _exitNavSub = NotificationService.instance.onExitNavigationRequested.listen((_) {
+      if (mounted && !_exitDialogOpen) {
+        _confirmExitNavigationFromHome();
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _checkLocationOnEntry();
+      if (!mounted) return;
+      final pending = await NotificationService.instance.consumePendingExitRequest();
+      if (pending && mounted && !_exitDialogOpen) {
+        await _confirmExitNavigationFromHome();
+      }
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _exitNavSub?.cancel();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
+    if (!mounted) return;
+    final appState = context.read<AppState>();
+    if (state == AppLifecycleState.resumed) {
+      appState.setAppInBackground(false);
       _handleAppResumed();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      appState.setAppInBackground(true);
+    }
+  }
+
+  Future<void> _confirmExitNavigationFromHome() async {
+    final appState = context.read<AppState>();
+    if (appState.journeyStatus != JourneyStatus.tracking &&
+        appState.journeyStatus != JourneyStatus.snoozed &&
+        appState.journeyStatus != JourneyStatus.ringing) {
+      return;
+    }
+    if (_exitDialogOpen) return;
+    _exitDialogOpen = true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Exit navigation?'),
+        content: const Text(
+          'Stop background GPS tracking and turn off the wake-up alarm for this destination?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Exit navigation'),
+          ),
+        ],
+      ),
+    );
+    _exitDialogOpen = false;
+    if (confirmed == true && mounted) {
+      await appState.dismissAndCompleteJourney(arrivedSafely: false);
     }
   }
 

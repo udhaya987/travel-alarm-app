@@ -68,9 +68,52 @@ class AppState extends ChangeNotifier {
   String? get gpsError => _gpsError;
 
   bool _streamFineMode = false;
+  bool _appInBackground = false;
+  bool _manuallyStopped = false;
 
   JourneyStatus _journeyStatus = JourneyStatus.idle;
   JourneyStatus get journeyStatus => _journeyStatus;
+
+  NavigationTrackingState get navigationState {
+    if (_manuallyStopped && _journeyStatus == JourneyStatus.idle) {
+      return NavigationTrackingState.manuallyStopped;
+    }
+    if (_journeyStatus == JourneyStatus.completed) {
+      return NavigationTrackingState.destinationReached;
+    }
+    if (_journeyStatus == JourneyStatus.ringing) {
+      return NavigationTrackingState.destinationApproaching;
+    }
+    if (_gpsSignalLost && _journeyStatus == JourneyStatus.tracking) {
+      return NavigationTrackingState.gpsUnavailable;
+    }
+    if (_journeyStatus == JourneyStatus.tracking ||
+        _journeyStatus == JourneyStatus.snoozed) {
+      final rem = liveRoadDistanceMeters ?? _remainingDistanceMeters;
+      if (rem != null && rem <= _settings.alarmDistanceMeters * 1.5) {
+        return NavigationTrackingState.destinationApproaching;
+      }
+      if (_appInBackground) {
+        return NavigationTrackingState.backgroundActive;
+      }
+      return _journeyStartedAt != null &&
+              DateTime.now().difference(_journeyStartedAt!).inSeconds < 4
+          ? NavigationTrackingState.started
+          : NavigationTrackingState.foregroundActive;
+    }
+    return NavigationTrackingState.started;
+  }
+
+  void setAppInBackground(bool inBackground) {
+    if (_appInBackground == inBackground) return;
+    _appInBackground = inBackground;
+    if (!inBackground &&
+        (_journeyStatus == JourneyStatus.tracking ||
+            _journeyStatus == JourneyStatus.snoozed)) {
+      _syncNavigationNotification();
+    }
+    notifyListeners();
+  }
 
   double? _initialDistanceMeters;
   double? _initialRoadDistanceMeters;
@@ -260,11 +303,15 @@ class AppState extends ChangeNotifier {
 
     _bgLocationSub = BackgroundTrackingService.onLocationUpdate.listen((event) {
       if (event == null || _journeyStatus != JourneyStatus.tracking) return;
+      final roadDist = (event['routeRemainingMeters'] as num?)?.toDouble();
+      if (roadDist != null) {
+        _routeMatchedRemainingMeters = roadDist;
+      }
       final dist = (event['distanceMeters'] as num?)?.toDouble();
       if (dist != null) {
         _remainingDistanceMeters = dist;
-        notifyListeners();
       }
+      notifyListeners();
     });
 
     _bgAlarmSub = BackgroundTrackingService.onAlarmTriggered.listen((event) {
@@ -443,12 +490,6 @@ class AppState extends ChangeNotifier {
     if (pos == null || dest == null) return;
     _isCalculatingRoute = true;
     notifyListeners();
-    final straightNow = DistanceService.haversineMeters(
-      pos.latitude,
-      pos.longitude,
-      dest.latitude,
-      dest.longitude,
-    );
     _routeEstimate = await _routeService.estimateRoute(
       originLat: pos.latitude,
       originLon: pos.longitude,
@@ -499,9 +540,12 @@ class AppState extends ChangeNotifier {
     final remMeters = liveRoadDistanceMeters ?? _remainingDistanceMeters;
     final distStr = remMeters != null ? DistanceFormatter.formatMeters(remMeters) : '--';
     final etaMins = liveEtaMinutes;
-    final instr = _routeEstimate?.primaryInstruction ?? 'Heading to ${dest.name}';
+    final instr = _routeEstimate?.primaryInstruction ?? 'Head along route';
     final pct = (journeyProgress * 100).round().clamp(0, 100);
     final meta = '$distStr • ${dest.name}';
+    final poly = _routeEstimate?.polylinePoints
+        .map((p) => [p.latitude, p.longitude])
+        .toList(growable: false);
 
     unawaited(
       NotificationService.instance.showOngoingNavigationNotification(
@@ -515,6 +559,8 @@ class AppState extends ChangeNotifier {
       progressPercent: pct,
       roadDistanceMeters: remMeters,
       etaMinutes: etaMins,
+      initialRoadDistanceMeters: _initialRoadDistanceMeters,
+      routePolyline: poly,
     );
   }
 
@@ -543,12 +589,17 @@ class AppState extends ChangeNotifier {
 
     _gpsError = null;
     _gpsSignalLost = false;
+    _manuallyStopped = false;
     _journeyStatus = JourneyStatus.tracking;
     _journeyStartedAt = DateTime.now();
     _consecutiveInsideCount = 0;
     _initialRoadDistanceMeters = (_routeEstimate != null && _routeEstimate!.isExactRoute)
         ? _routeEstimate!.distanceMeters
         : null;
+    final poly = _routeEstimate?.polylinePoints
+        .map((p) => [p.latitude, p.longitude])
+        .toList(growable: false);
+    final instr = _routeEstimate?.primaryInstruction ?? 'Head along route';
 
     if (_currentPosition != null) {
       final d = DistanceService.haversineMeters(
@@ -575,6 +626,9 @@ class AppState extends ChangeNotifier {
         startedAt: _journeyStartedAt!,
         initialDistanceMeters: _initialDistanceMeters,
         initialRoadDistanceMeters: _initialRoadDistanceMeters,
+        alarmDistanceMeters: _settings.alarmDistanceMeters,
+        primaryInstruction: instr,
+        routePolyline: poly,
       ),
     );
     unawaited(
@@ -590,6 +644,9 @@ class AppState extends ChangeNotifier {
         voiceAnnouncementEnabled: _settings.voiceAnnouncementEnabled,
         snoozeMinutes: _settings.snoozeMinutes,
         customRingtonePath: _settings.customRingtonePath,
+        routePolyline: poly,
+        initialRoadDistanceMeters: _initialRoadDistanceMeters,
+        primaryInstruction: instr,
       ),
     );
     unawaited(refreshRouteEstimate());
@@ -756,6 +813,7 @@ class AppState extends ChangeNotifier {
         0;
 
     // Immediately transition state to idle so UI & listeners stop right away
+    _manuallyStopped = true;
     _journeyStatus = JourneyStatus.idle;
     _journeyStartedAt = null;
     _initialDistanceMeters = null;

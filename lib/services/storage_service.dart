@@ -107,6 +107,9 @@ class StorageService {
     required DateTime startedAt,
     required double? initialDistanceMeters,
     required double? initialRoadDistanceMeters,
+    int? alarmDistanceMeters,
+    String? primaryInstruction,
+    List<List<double>>? routePolyline,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -116,6 +119,10 @@ class StorageService {
         'startedAt': startedAt.toIso8601String(),
         'initialDistanceMeters': initialDistanceMeters,
         'initialRoadDistanceMeters': initialRoadDistanceMeters,
+        if (alarmDistanceMeters != null) 'alarmDistanceMeters': alarmDistanceMeters,
+        if (primaryInstruction != null) 'primaryInstruction': primaryInstruction,
+        if (routePolyline != null && routePolyline.isNotEmpty)
+          'routePolyline': routePolyline,
       }),
     );
   }

@@ -7,7 +7,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-2.2.3%20(Build%2041)-005EB2?style=flat-square" alt="Version 2.2.3 Build 41" />
+    <img src="https://img.shields.io/badge/Version-2.2.4%20(Build%2042)-005EB2?style=flat-square" alt="Version 2.2.4 Build 42" />
     <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-006E2F?style=flat-square" alt="Android 7.0+" />
     <img src="https://img.shields.io/badge/Flutter-3.x%20%7C%20Dart-2589F5?style=flat-square" alt="Flutter & Dart" />
     <img src="https://img.shields.io/badge/Maps-OpenStreetMap%20%2B%20OSRM-005EB2?style=flat-square" alt="OpenStreetMap & OSRM" />
@@ -145,11 +145,11 @@ alarm app/
 ## Download & Installation
 
 - **GitHub Pages Download Page:** https://udhaya987.github.io/travel-alarm-app/
-- **Direct Release APK (`v2.2.3`, Build `41`, `54.4 MB`):** https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk
+- **Direct Release APK (`v2.2.4`, Build `42`, `54.5 MB`):** https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk
 - **Release Metadata:** [`docs/releases/manifest.json`](docs/releases/manifest.json)
-- **APK SHA-256:** `ae6d9da20307757a4a47f48cb9f7b2ec7689620006fdeda317fcfe485f85ac5f`
+- **APK SHA-256:** `659fa4f6c4df01aa4a2f79afd6597b310c8da00b2a8364749389b5e46222dfa1`
 
-> **Note:** If you previously installed an older debug-signed build (`v2.1.x` or earlier), uninstall it once before installing `v2.2.3+41` so Android accepts the dedicated release signing certificate.
+> **Note:** If you previously installed an older debug-signed build (`v2.1.x` or earlier), uninstall it once before installing `v2.2.4+42` so Android accepts the dedicated release signing certificate.
 
 ### Build from Source
 
@@ -181,7 +181,7 @@ Automated tests are located in [`test/travel_alarm_test.dart`](test/travel_alarm
 flutter test --no-pub
 ```
 
-Verified automated coverage (**15 / 15 tests passing** on `v2.2.3+41`):
+Verified automated coverage (**15 / 15 tests passing** on `v2.2.4+42`):
 - Haversine distance calculations, coordinate validation, accuracy rejection (`> 100 m`), 2-fix hysteresis, smart distance suggestions, and route polyline off-route detection (`DistanceService`).
 - Distance/duration formatting, `RouteEstimate` arrival timestamps, `JourneyRecord` & `AlarmSettings` JSON round-trips, and semantic version comparisons.
 - Widget rendering and navigation for `TravelAlarmLogo`, `DistanceSelector`, `JourneyProgressGauge`, `AlarmTriggerScreen` (`Stop` / `Snooze`), `HomeScreen`, `LiveTrackingScreen` (`Stop` confirmation), and `SoundSelectionScreen` (all 10 built-in tones).
