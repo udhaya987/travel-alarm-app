@@ -15,7 +15,7 @@
 
   <p>
     <a href="https://udhaya987.github.io/travel-alarm-app/"><strong>Download Page</strong></a> •
-    <a href="https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk"><strong>Direct Release APK (54.4 MB)</strong></a> •
+    <a href="https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk"><strong>Direct Release APK (54.5 MB)</strong></a> •
     <a href="https://travel-alarm-app.vercel.app/"><strong>Web App (Vercel)</strong></a>
   </p>
 </div>
@@ -43,7 +43,7 @@
 - **Interactive OpenStreetMap Picker (`lib/screens/destination/map_selection_screen.dart`):** Tap anywhere on the map to pin a stop, view coordinates, and confirm destination.
 - **Road Routing & ETA (`lib/services/route_service.dart`):** Supports Mappls Routing, HERE Routing v8, Google Routes API (`TRAFFIC_AWARE`), and OSRM (default zero-key fallback), plus an **Open in Waze** deep-link action (`com.travelalarm.travel_alarm_app/navigation_actions`).
 - **Live Compass & Bearing Rotation (`lib/screens/tracking/live_tracking_screen.dart`, `MainActivity.kt`):** Uses Android `TYPE_ROTATION_VECTOR` (with accelerometer + magnetometer fallback and `Surface.ROTATION_*` display remapping) when stationary and GPS bearing when moving (`>= 2.0 m/s`), rotating the map and direction arrow smoothly with a stationary noise deadband.
-- **Accuracy-Checked Geofencing (`lib/services/distance_service.dart`):** Rejects low-accuracy GPS fixes (`> 100 m`), applies 2-fix hysteresis near the wake-up boundary, triggers immediately at `<= 50%` of the selected radius, and detects off-route deviation for recalculation.
+- **Accuracy-Checked Geofencing & Background Road Tracking (`lib/services/distance_service.dart`, `lib/services/background_tracking_service.dart`):** Rejects low-accuracy GPS fixes (`> 100 m`) and implausible GPS jumps, matches live GPS coordinates against the active OSRM road-route geometry in both foreground and background isolates, applies 2-fix hysteresis near the wake-up boundary, triggers immediately at `<= 50%` of the selected radius, recalculates routes when off-route, and recovers persisted active journeys if Android restarts the foreground service.
 - **Adjustable Wake-Up Radius (`lib/screens/destination/alarm_distance_screen.dart`):** Quick presets (`100 m`, `250 m`, `500 m`, `750 m`, `1.0 km`, `2.0 km`) and custom radius support (`50 m` – `5000 m`).
 
 ### Alarm Audio, Haptics & Voice
@@ -67,9 +67,9 @@
 DestAlert uses a single consolidated native Android notification implementation via [DestalertNavNotifPlugin.kt](packages/destalert_nav_notif/android/src/main/kotlin/com/travelalarm/destalert_nav_notif/DestalertNavNotifPlugin.kt) across **both** the foreground UI isolate and the `flutter_background_service` background isolate on notification ID `888` (`travel_alarm_tracking` channel):
 
 - **Header:** Monochrome white-on-transparent small icon (`ic_stat_arrivio`), full-colour DestAlert large icon (`ic_launcher`), **DestAlert** app title, and notification timestamp (`DecoratedCustomViewStyle`).
-- **Navigation Content:** Blue navigation arrow (`ic_nav_arrow`), bold current instruction (`Head along route` / turn instruction), and live remaining distance + destination (`e.g. 7.3 km • Home`).
-- **Progress Bar:** Rounded horizontal blue progress bar (`progress_navigation_blue.xml`) updated dynamically from journey progress.
-- **Exit Action:** Full-width rounded **Exit navigation** button (`bg_exit_nav_button.xml`) wired via `PendingIntent` (`ACTION_REQUEST_EXIT_NAVIGATION`) to confirm before stopping tracking and background location monitoring.
+- **Navigation Content:** Blue navigation arrow (`ic_nav_arrow`), bold current instruction (`Head along route` / turn instruction), and live remaining road distance + destination (`e.g. 21.7 km • Chennai Institute Of Technology`).
+- **Progress Bar:** Rounded horizontal blue progress bar (`progress_navigation_blue.xml`) updated dynamically from remaining road-route progress.
+- **Exit Action:** Full-width rounded **Exit navigation** button (`bg_exit_nav_button.xml`) wired via `PendingIntent` (`ACTION_REQUEST_EXIT_NAVIGATION`) to confirm on either `LiveTrackingScreen` or `HomeScreen` before stopping navigation, alarm audio, and the background foreground service.
 
 ---
 
@@ -118,7 +118,7 @@ alarm app/
 │   ├── models/                                    # AlarmSettings, Destination, JourneyRecord, UserProfile, UpdateManifest
 │   ├── screens/                                   # Splash, Onboarding, Home, Search, Map, Tracking, Alarm, History, Profile, Settings, Updates
 │   ├── services/                                  # Alarm, BackgroundTracking, Distance, Location, Notification, Route, Storage, Update
-│   ├── state/app_state.dart                       # Central application state & geofence/alarm orchestration
+│   ├── state/app_state.dart                       # Central application state, 8-state NavigationTrackingState & geofence/alarm orchestration
 │   └── widgets/                                   # Reusable cards, buttons, distance selector, progress gauge, logo
 ├── packages/destalert_nav_notif/                  # Local Android plugin for unified foreground/background navigation notifications
 ├── releases/                                      # Mirror of latest manifest.json & travel-alarm.apk
