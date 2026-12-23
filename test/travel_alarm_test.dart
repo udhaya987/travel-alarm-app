@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_alarm_app/core/constants/app_constants.dart';
 import 'package:travel_alarm_app/core/utils/distance_formatter.dart';
 import 'package:travel_alarm_app/models/alarm_settings.dart';
@@ -19,6 +20,7 @@ import 'package:travel_alarm_app/screens/tracking/journey_confirmation_screen.da
 import 'package:travel_alarm_app/screens/tracking/live_tracking_screen.dart';
 import 'package:travel_alarm_app/services/distance_service.dart';
 import 'package:travel_alarm_app/services/route_service.dart';
+import 'package:travel_alarm_app/services/storage_service.dart';
 import 'package:travel_alarm_app/services/update_service.dart';
 import 'package:travel_alarm_app/state/app_state.dart';
 import 'package:travel_alarm_app/widgets/distance_selector.dart';
@@ -460,6 +462,54 @@ void main() {
       await tester.tap(selectButtons.last);
       await tester.pumpAndSettle();
       expect(state.settings.toneId, isNot(AppConstants.defaultToneId));
+    });
+  });
+
+  group('Active Journey Persistence & Navigation State', () {
+    test('StorageService persists and restores active journey with route polyline', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = StorageService();
+      const dest = Destination(
+        id: 'dest_cit',
+        name: 'Chennai Institute Of Technology',
+        subtitle: 'Kundrathur, Chennai',
+        latitude: 12.9714,
+        longitude: 80.0431,
+      );
+      final startedAt = DateTime(2026, 12, 23, 18, 0);
+
+      await storage.saveActiveJourney(
+        destination: dest,
+        startedAt: startedAt,
+        initialDistanceMeters: 21700,
+        initialRoadDistanceMeters: 21700,
+        alarmDistanceMeters: 500,
+        primaryInstruction: 'Head along route',
+        routePolyline: const [
+          [13.0827, 80.2707],
+          [12.9714, 80.0431],
+        ],
+      );
+
+      final loaded = await storage.loadActiveJourney();
+      expect(loaded, isNotNull);
+      expect(loaded!['alarmDistanceMeters'], 500);
+      expect(loaded['primaryInstruction'], 'Head along route');
+      expect((loaded['routePolyline'] as List).length, 2);
+      expect((loaded['destination'] as Map)['name'], 'Chennai Institute Of Technology');
+
+      await storage.clearActiveJourney();
+      expect(await storage.loadActiveJourney(), isNull);
+    });
+
+    test('AppState transitions to manuallyStopped after dismissAndCompleteJourney', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      state.setAppInBackground(true);
+      await state.dismissAndCompleteJourney(arrivedSafely: false);
+      expect(state.journeyStatus, JourneyStatus.idle);
+      expect(state.navigationState, NavigationTrackingState.manuallyStopped);
     });
   });
 }

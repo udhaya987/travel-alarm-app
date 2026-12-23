@@ -339,6 +339,24 @@ class AppState extends ChangeNotifier {
         _recomputePreviewDistance();
         _startForegroundStream();
         unawaited(refreshRouteEstimate());
+        unawaited(
+          BackgroundTrackingService.startTracking(
+            destinationName: _selectedDestination!.name,
+            destLat: _selectedDestination!.latitude,
+            destLon: _selectedDestination!.longitude,
+            radiusMeters: _settings.alarmDistanceMeters,
+            toneId: _settings.toneId,
+            soundEnabled: _settings.soundEnabled,
+            vibrationEnabled: _settings.vibrationEnabled,
+            volume: _settings.alarmVolume,
+            voiceAnnouncementEnabled: _settings.voiceAnnouncementEnabled,
+            snoozeMinutes: _settings.snoozeMinutes,
+            customRingtonePath: _settings.customRingtonePath,
+            initialRoadDistanceMeters: _initialRoadDistanceMeters,
+            primaryInstruction:
+                (savedActive['primaryInstruction'] as String?) ?? 'Head along route',
+          ),
+        );
       } catch (_) {}
     }
 
@@ -615,22 +633,23 @@ class AppState extends ChangeNotifier {
     }
 
     _startForegroundStream(isIdle: false);
+    _syncNavigationNotification();
     notifyListeners();
 
-    // Launch notification permission, background permission, background service, active persistence, and route fetch without blocking UI navigation
+    // Persist active journey BEFORE booting background isolate so recovery never races
+    await _storage.saveActiveJourney(
+      destination: dest,
+      startedAt: _journeyStartedAt!,
+      initialDistanceMeters: _initialDistanceMeters,
+      initialRoadDistanceMeters: _initialRoadDistanceMeters,
+      alarmDistanceMeters: _settings.alarmDistanceMeters,
+      primaryInstruction: instr,
+      routePolyline: poly,
+    );
+
+    // Launch notification permission, background permission, background service, and route fetch without blocking UI navigation
     unawaited(NotificationService.instance.requestPermission().catchError((_) => true));
     unawaited(_locationService.requestBackgroundPermission().catchError((_) => _permissionState));
-    unawaited(
-      _storage.saveActiveJourney(
-        destination: dest,
-        startedAt: _journeyStartedAt!,
-        initialDistanceMeters: _initialDistanceMeters,
-        initialRoadDistanceMeters: _initialRoadDistanceMeters,
-        alarmDistanceMeters: _settings.alarmDistanceMeters,
-        primaryInstruction: instr,
-        routePolyline: poly,
-      ),
-    );
     unawaited(
       BackgroundTrackingService.startTracking(
         destinationName: dest.name,
@@ -834,13 +853,9 @@ class AppState extends ChangeNotifier {
       unawaited(sub.cancel().catchError((_) {}));
     }
 
-    try {
-      await AlarmService.instance.stopAlarm();
-    } catch (_) {}
-    try {
-      await NotificationService.instance.cancelAlarmNotification();
-      await NotificationService.instance.cancelTrackingNotification();
-    } catch (_) {}
+    unawaited(AlarmService.instance.stopAlarm().catchError((_) {}));
+    unawaited(NotificationService.instance.cancelAlarmNotification().catchError((_) {}));
+    unawaited(NotificationService.instance.cancelTrackingNotification().catchError((_) {}));
 
     if (dest != null && started != null) {
       try {

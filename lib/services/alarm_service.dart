@@ -52,6 +52,8 @@ class AlarmService {
       MethodChannel('com.travelalarm.travel_alarm_app/tts');
   static const MethodChannel _audioChannel =
       MethodChannel('com.travelalarm.travel_alarm_app/audio');
+  static const MethodChannel _bgBridgeChannel =
+      MethodChannel('com.travelalarm.travel_alarm_app/navigation_notification');
 
   final AudioPlayer _player = AudioPlayer();
   final AudioPlayer _btMediaPlayer = AudioPlayer();
@@ -91,13 +93,23 @@ class AlarmService {
     }
     try {
       final raw = await _audioChannel.invokeMapMethod<String, dynamic>('getBluetoothAudioStatus');
-      if (raw == null) return BluetoothAudioStatus.none;
-      final status = _statusFromMap(raw);
-      bluetoothStatusNotifier.value = status;
-      return status;
+      if (raw != null) {
+        final status = _statusFromMap(raw);
+        bluetoothStatusNotifier.value = status;
+        return status;
+      }
     } catch (_) {
-      return BluetoothAudioStatus.none;
+      // Background isolate fallback via DestalertNavNotifPlugin
+      try {
+        final raw = await _bgBridgeChannel.invokeMapMethod<String, dynamic>('getBluetoothAudioStatus');
+        if (raw != null) {
+          final status = _statusFromMap(raw);
+          bluetoothStatusNotifier.value = status;
+          return status;
+        }
+      } catch (_) {}
     }
+    return BluetoothAudioStatus.none;
   }
 
   Future<BluetoothAudioStatus> refreshBluetoothAudioStatus() => getBluetoothAudioStatus();
@@ -255,7 +267,11 @@ class AlarmService {
     } catch (_) {}
     try {
       await _ttsChannel.invokeMethod('stop');
-    } catch (_) {}
+    } catch (_) {
+      try {
+        await _bgBridgeChannel.invokeMethod('stopTts');
+      } catch (_) {}
+    }
   }
 
   Future<void> _playProgressiveAlarm(
@@ -424,7 +440,14 @@ class AlarmService {
         'text': text,
         'useBluetoothMedia': _activeRouteIsBluetooth,
       });
-    } catch (_) {}
+    } catch (_) {
+      try {
+        await _bgBridgeChannel.invokeMethod('speakTts', {
+          'text': text,
+          'useBluetoothMedia': _activeRouteIsBluetooth,
+        });
+      } catch (_) {}
+    }
   }
 
   Future<void> _startVibrationLoop() async {

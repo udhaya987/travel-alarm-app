@@ -1,16 +1,16 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.2.4",
-  "build_number": 42,
+  "latest_version": "2.2.5",
+  "build_number": 43,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-23",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "659fa4f6c4df01aa4a2f79afd6597b310c8da00b2a8364749389b5e46222dfa1",
+  "sha256": "e4d89899ece275071b018e314caee961d49d067f3887c4db6c4634f0f244d72d",
   "file_size": "54.5 MB",
   "force_update": false,
   "release_notes": [
-    "Upgraded background foreground-service isolate to track actual OSRM road-route geometry, reject GPS jumps, and recover active journeys",
-    "Unified DestAlert DecoratedCustomViewStyle notification layout with Head along route, dynamic road distance, progress bar, and Exit navigation confirmation from any screen",
-    "Added 8-state NavigationTrackingState lifecycle tracking across foreground, background, GPS loss, and manual stop"
+    "Fixed background FlutterEngine startup handshake (serviceReady) and persisted active journey before service boot so startMonitoring is never dropped",
+    "Added PowerManager PARTIAL_WAKE_LOCK and background Bluetooth/TTS fallback in DestalertNavNotifPlugin for reliable screen-off tracking and wake-up alarms",
+    "Fixed adaptive launcher icon Bitmap rendering in Android navigation notifications and added FLAG_ACTIVITY_NEW_TASK to notification PendingIntents"
   ]
 }

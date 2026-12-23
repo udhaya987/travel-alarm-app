@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -57,8 +58,12 @@ class BackgroundTrackingService {
     await initialize();
     final running = await _service.isRunning();
     if (!running) {
+      final readyFuture = _service
+          .on('serviceReady')
+          .first
+          .timeout(const Duration(seconds: 3), onTimeout: () => null);
       await _service.startService();
-      await Future.delayed(const Duration(milliseconds: 350));
+      await readyFuture;
     }
     _service.invoke('startMonitoring', {
       'destName': destinationName,
@@ -144,6 +149,13 @@ void onStart(ServiceInstance service) async {
   try {
     await NotificationService.instance.initialize();
   } catch (_) {}
+  if (service is AndroidServiceInstance) {
+    try {
+      await service.setAsForegroundService();
+    } catch (_) {}
+  }
+  const bgBridgeChannel =
+      MethodChannel('com.travelalarm.travel_alarm_app/navigation_notification');
 
   final routeService = RouteService();
   String destName = 'Destination';
@@ -445,6 +457,12 @@ void onStart(ServiceInstance service) async {
     uiAckTimer = null;
 
     if (service is AndroidServiceInstance) {
+      try {
+        await service.setAsForegroundService();
+      } catch (_) {}
+      try {
+        await bgBridgeChannel.invokeMethod('acquireWakeLock');
+      } catch (_) {}
       if (await service.isForegroundService()) {
         final initialBody = latestRoadDistanceMeters != null
             ? '${DistanceFormatter.formatMeters(latestRoadDistanceMeters!)} • $destName'
@@ -458,6 +476,8 @@ void onStart(ServiceInstance service) async {
     }
     startStream();
   });
+
+  service.invoke('serviceReady', {'ready': true});
 
   // Recover persisted active journey if Android restarts the sticky foreground service
   Timer(const Duration(milliseconds: 1500), () async {
@@ -493,6 +513,14 @@ void onStart(ServiceInstance service) async {
       voiceAnnouncementEnabled = settings.voiceAnnouncementEnabled;
       snoozeMinutes = settings.snoozeMinutes;
 
+      if (service is AndroidServiceInstance) {
+        try {
+          await service.setAsForegroundService();
+        } catch (_) {}
+        try {
+          await bgBridgeChannel.invokeMethod('acquireWakeLock');
+        } catch (_) {}
+      }
       if (service is AndroidServiceInstance && await service.isForegroundService()) {
         await NotificationService.instance.showOngoingNavigationNotification(
           title: currentInstruction ?? 'Head along route',
@@ -553,6 +581,9 @@ void onStart(ServiceInstance service) async {
     if (sub != null) {
       unawaited(sub.cancel().catchError((_) {}));
     }
+    try {
+      await bgBridgeChannel.invokeMethod('releaseWakeLock');
+    } catch (_) {}
     try {
       await AlarmService.instance.stopAlarm();
       await NotificationService.instance.cancelAlarmNotification();
