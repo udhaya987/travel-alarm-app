@@ -25,154 +25,138 @@ class AppColors {
 
   static const List<AppThemeColorOption> themePresets = [
     AppThemeColorOption(
-      key: 'cyan',
-      label: 'DestAlert Blue',
+      key: 'ocean',
+      label: 'Ocean',
       primary: Color(0xFF005EB2),
       primaryDark: Color(0xFF003060),
       secondary: Color(0xFF2589F5),
       lightContainer: Color(0xFFDDF7FC),
-      paleTint: Color(0xFFF8FAFC),
+      paleTint: Color(0xFFF3FAFD),
     ),
     AppThemeColorOption(
-      key: 'teal',
-      label: 'Ocean Teal',
-      primary: Color(0xFF0D9488),
-      primaryDark: Color(0xFF0F766E),
-      secondary: Color(0xFF2DD4BF),
-      lightContainer: Color(0xFFE6FAF7),
-      paleTint: Color(0xFFF0FDFB),
+      key: 'crimson',
+      label: 'Crimson',
+      primary: Color(0xFFB91C1C),
+      primaryDark: Color(0xFF7F1D1D),
+      secondary: Color(0xFFEF4444),
+      lightContainer: Color(0xFFFEE2E2),
+      paleTint: Color(0xFFFEF2F2),
     ),
     AppThemeColorOption(
-      key: 'indigo',
-      label: 'Royal Indigo',
-      primary: Color(0xFF4F46E5),
-      primaryDark: Color(0xFF3730A3),
-      secondary: Color(0xFF818CF8),
-      lightContainer: Color(0xFFEEF2FF),
-      paleTint: Color(0xFFF5F7FF),
-    ),
-    AppThemeColorOption(
-      key: 'emerald',
-      label: 'Emerald',
-      primary: Color(0xFF10B981),
-      primaryDark: Color(0xFF047857),
-      secondary: Color(0xFF34D399),
-      lightContainer: Color(0xFFECFDF5),
-      paleTint: Color(0xFFF3FEF9),
-    ),
-    AppThemeColorOption(
-      key: 'coral',
-      label: 'Sunset Coral',
-      primary: Color(0xFFF97316),
-      primaryDark: Color(0xFFC2410C),
-      secondary: Color(0xFFFB923C),
-      lightContainer: Color(0xFFFFF7ED),
-      paleTint: Color(0xFFFFFAF5),
-    ),
-    AppThemeColorOption(
-      key: 'rose',
-      label: 'Rose Pink',
-      primary: Color(0xFFEC4899),
-      primaryDark: Color(0xFFBE185D),
-      secondary: Color(0xFFF472B6),
-      lightContainer: Color(0xFFFDF2F8),
-      paleTint: Color(0xFFFEF7FB),
-    ),
-    AppThemeColorOption(
-      key: 'sky_blue',
-      label: 'Sky Blue',
-      primary: Color(0xFF0284C7),
-      primaryDark: Color(0xFF0369A1),
-      secondary: Color(0xFF38BDF8),
-      lightContainer: Color(0xFFE0F2FE),
-      paleTint: Color(0xFFF0F9FF),
-    ),
-    AppThemeColorOption(
-      key: 'lavender',
-      label: 'Lavender',
-      primary: Color(0xFF7C3AED),
-      primaryDark: Color(0xFF5B21B6),
-      secondary: Color(0xFFA78BFA),
-      lightContainer: Color(0xFFEDE9FE),
-      paleTint: Color(0xFFF5F3FF),
-    ),
-    AppThemeColorOption(
-      key: 'midnight_blue',
-      label: 'Midnight Blue',
-      primary: Color(0xFF1E3A8A),
-      primaryDark: Color(0xFF172554),
-      secondary: Color(0xFF3B82F6),
-      lightContainer: Color(0xFFDBEAFE),
-      paleTint: Color(0xFFEFF6FF),
-    ),
-    AppThemeColorOption(
-      key: 'rose_gold',
-      label: 'Rose Gold',
-      primary: Color(0xFFB76E79),
-      primaryDark: Color(0xFF8C4A54),
-      secondary: Color(0xFFE09F9E),
-      lightContainer: Color(0xFFFCECEF),
-      paleTint: Color(0xFFFFF7F8),
-    ),
-    AppThemeColorOption(
-      key: 'aqua',
-      label: 'Aqua',
-      primary: Color(0xFF06B6D4),
-      primaryDark: Color(0xFF0E7490),
-      secondary: Color(0xFF67E8F9),
-      lightContainer: Color(0xFFCFFAFE),
-      paleTint: Color(0xFFECFEFF),
-    ),
-    AppThemeColorOption(
-      key: 'deep_purple',
-      label: 'Deep Purple',
-      primary: Color(0xFF6D28D9),
-      primaryDark: Color(0xFF4C1D95),
+      key: 'violet',
+      label: 'Violet',
+      primary: Color(0xFF5B21B6),
+      primaryDark: Color(0xFF3B0764),
       secondary: Color(0xFF8B5CF6),
       lightContainer: Color(0xFFEDE9FE),
       paleTint: Color(0xFFF5F3FF),
     ),
     AppThemeColorOption(
-      key: 'burgundy',
-      label: 'Burgundy',
-      primary: Color(0xFF881337),
-      primaryDark: Color(0xFF4C0519),
-      secondary: Color(0xFFBE123C),
-      lightContainer: Color(0xFFFFE4E6),
-      paleTint: Color(0xFFFFF1F2),
-    ),
-    AppThemeColorOption(
-      key: 'slate_grey',
-      label: 'Slate Grey',
-      primary: Color(0xFF475569),
-      primaryDark: Color(0xFF1E293B),
-      secondary: Color(0xFF64748B),
-      lightContainer: Color(0xFFF1F5F9),
-      paleTint: Color(0xFFF8FAFC),
-    ),
-    AppThemeColorOption(
-      key: 'soft_pink',
-      label: 'Soft Pink',
-      primary: Color(0xFFDB2777),
-      primaryDark: Color(0xFF9D174D),
-      secondary: Color(0xFFF472B6),
-      lightContainer: Color(0xFFFCE7F3),
-      paleTint: Color(0xFFFDF2F8),
-    ),
-    AppThemeColorOption(
-      key: 'forest_green',
-      label: 'Forest Green',
+      key: 'sage',
+      label: 'Sage',
       primary: Color(0xFF15803D),
       primaryDark: Color(0xFF14532D),
       secondary: Color(0xFF22C55E),
       lightContainer: Color(0xFFDCFCE7),
       paleTint: Color(0xFFF0FDF4),
     ),
+    AppThemeColorOption(
+      key: 'amber',
+      label: 'Amber',
+      primary: Color(0xFFB45309),
+      primaryDark: Color(0xFF78350F),
+      secondary: Color(0xFFF59E0B),
+      lightContainer: Color(0xFFFEF3C7),
+      paleTint: Color(0xFFFFFBEB),
+    ),
+    AppThemeColorOption(
+      key: 'rose',
+      label: 'Rose',
+      primary: Color(0xFFBE185D),
+      primaryDark: Color(0xFF831843),
+      secondary: Color(0xFFEC4899),
+      lightContainer: Color(0xFFFCE7F3),
+      paleTint: Color(0xFFFDF2F8),
+    ),
+    AppThemeColorOption(
+      key: 'vanilla_gold',
+      label: 'Vanilla Gold',
+      primary: Color(0xFF854D0E),
+      primaryDark: Color(0xFF422006),
+      secondary: Color(0xFFEAB308),
+      lightContainer: Color(0xFFFEF9C3),
+      paleTint: Color(0xFFFEFCE8),
+    ),
+    AppThemeColorOption(
+      key: 'mono',
+      label: 'Mono',
+      primary: Color(0xFF1E293B),
+      primaryDark: Color(0xFF0F172A),
+      secondary: Color(0xFF64748B),
+      lightContainer: Color(0xFFF1F5F9),
+      paleTint: Color(0xFFF8FAFC),
+    ),
   ];
 
+  static AppThemeColorOption fromCustomColor(Color baseColor, {String label = 'Custom Accent'}) {
+    final hsl = HSLColor.fromColor(baseColor);
+    final primaryCol = hsl
+        .withLightness(hsl.lightness.clamp(0.24, 0.44))
+        .withSaturation(hsl.saturation.clamp(0.15, 0.95))
+        .toColor();
+    final darkCol = hsl
+        .withLightness((hsl.lightness * 0.62).clamp(0.12, 0.28))
+        .toColor();
+    final secondaryCol = hsl
+        .withLightness((hsl.lightness + 0.14).clamp(0.40, 0.65))
+        .toColor();
+    final containerCol = hsl
+        .withSaturation((hsl.saturation * 0.65).clamp(0.08, 0.85))
+        .withLightness(0.92)
+        .toColor();
+    final paleCol = hsl
+        .withSaturation((hsl.saturation * 0.45).clamp(0.05, 0.7))
+        .withLightness(0.97)
+        .toColor();
+    return AppThemeColorOption(
+      key: 'custom:${baseColor.toARGB32().toRadixString(16).padLeft(8, '0')}',
+      label: label,
+      primary: primaryCol,
+      primaryDark: darkCol,
+      secondary: secondaryCol,
+      lightContainer: containerCol,
+      paleTint: paleCol,
+    );
+  }
+
   static AppThemeColorOption presetForKey(String key) {
+    if (key.startsWith('custom:')) {
+      final hex = key.substring('custom:'.length);
+      final val = int.tryParse(hex, radix: 16);
+      if (val != null) {
+        return fromCustomColor(Color(val));
+      }
+    }
+    const legacyAliases = {
+      'cyan': 'ocean',
+      'sky_blue': 'ocean',
+      'aqua': 'ocean',
+      'midnight_blue': 'ocean',
+      'teal': 'sage',
+      'emerald': 'sage',
+      'forest_green': 'sage',
+      'indigo': 'violet',
+      'lavender': 'violet',
+      'deep_purple': 'violet',
+      'coral': 'amber',
+      'burgundy': 'crimson',
+      'rose_gold': 'rose',
+      'soft_pink': 'rose',
+      'slate_grey': 'mono',
+    };
+    final resolvedKey = legacyAliases[key] ?? key;
     return themePresets.firstWhere(
-      (p) => p.key == key,
+      (p) => p.key == resolvedKey,
       orElse: () => themePresets.first,
     );
   }

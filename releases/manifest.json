@@ -1,16 +1,16 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.2.6",
-  "build_number": 44,
+  "latest_version": "2.2.7",
+  "build_number": 45,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-25",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "1183ae6cdb4b89112a01c285408c0554c0bddee6bc7de5089e574289aed97eca",
-  "file_size": "54.5 MB",
+  "sha256": "44e36fabba2d17c82f20a7340dd8627d9b33d9928a21a41a5a79da2e75f84257",
+  "file_size": "57.0 MB",
   "force_update": false,
   "release_notes": [
-    "Fixed release-build R8 resource shrinking of @drawable/ic_stat_arrivio and custom notification layouts via android/app/src/main/res/raw/keep.xml",
-    "Added safe fallback in NotificationService.initialize() and BackgroundTrackingService.initialize() so notification icon resolution never blocks foreground service startup",
-    "Verified live on physical Android device (I2405, Android SDK 37) with screen-off PARTIAL_WAKE_LOCK, foreground location service, and ongoing notification ID 888"
+    "Replaced 5 alarm sounds with 5 new uploaded MP3 alarm tones (Digital Watch Beep, Twin Bell Ring, Retro Electronic, Gentle Melody Chime, Synth Bell Chime)",
+    "Redesigned Accent & Theme Colour system with 8 3-colour DestAlert presets plus interactive Color Studio (Hue/Saturation wheel, Saturation & Lightness sliders, Roll color)",
+    "Removed Current location and Adjust on map coordinate rows from HomeScreen and fixed responsive layout & system font scaling (80%-200%) across all screens"
   ]
 }

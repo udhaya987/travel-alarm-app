@@ -24,61 +24,75 @@ class AlarmTriggerScreen extends StatelessWidget {
           child: Scaffold(
             backgroundColor: AppColors.surface,
             body: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                child: Column(
-                  children: [
-                    // Stitch 09 Header: DestAlert Logo + Alarm Ringing pill
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: AppColors.cyanTint,
-                                borderRadius: BorderRadius.circular(9),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: (constraints.maxHeight - 32).clamp(0.0, double.infinity),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          // Stitch 09 Header: DestAlert Logo + Alarm Ringing pill
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.cyanTint,
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    child: const TravelAlarmLogo(
+                                      size: 26,
+                                      showBackground: false,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Flexible(
+                                    child: Text(
+                                      AppConstants.appName,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              child: const TravelAlarmLogo(
-                                size: 26,
-                                showBackground: false,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.errorContainer,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Text(
+                                  'Alarm Ringing',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.onErrorContainer,
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              AppConstants.appName,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
+                            ],
                           ),
-                          decoration: BoxDecoration(
-                            color: AppColors.errorContainer,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Text(
-                            'Alarm Ringing',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.onErrorContainer,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
+                          const SizedBox(height: 24),
                     // Pulsing-style cyan halo
                     Container(
                       width: 136,
@@ -215,7 +229,7 @@ class AlarmTriggerScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 24),
                     OutlinedButton.icon(
                       onPressed: () async {
                         await state.snoozeAlarm();
@@ -239,9 +253,12 @@ class AlarmTriggerScreen extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-          ),
-        );
+            );
+          },
+        ),
+      ),
+    ),
+  );
       },
     );
   }

@@ -10,6 +10,7 @@ import '../../widgets/travel_alarm_logo.dart';
 import '../destination/alarm_distance_screen.dart';
 import '../updates/app_update_screen.dart';
 import 'about_screen.dart';
+import 'accent_theme_screen.dart';
 import 'sound_selection_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -233,52 +234,97 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Theme Colour',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Accent & Theme Colour',
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const AccentThemeScreen(),
+                              ),
+                            ),
+                            icon: const Icon(Icons.palette_outlined, size: 18),
+                            label: const Text('Color Studio'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 10,
                         runSpacing: 12,
                         children: AppColors.themePresets.map((preset) {
-                          final selected = s.themeColorKey == preset.key;
+                          final selected =
+                              !s.themeColorKey.startsWith('custom:') &&
+                              AppColors.presetForKey(s.themeColorKey).key == preset.key;
                           return InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () => state.updateSettings(
-                              s.copyWith(themeColorKey: preset.key),
-                            ),
-                            child: SizedBox(
-                              width: 72,
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => state.setThemeColor(preset.key),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 68, maxWidth: 92),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Container(
-                                    width: 40,
-                                    height: 40,
+                                    width: 44,
+                                    height: 44,
                                     decoration: BoxDecoration(
-                                      color: preset.primary,
-                                      shape: BoxShape.circle,
+                                      borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color: selected
-                                            ? AppColors.textPrimary
+                                            ? preset.primary
                                             : AppColors.divider,
                                         width: selected ? 2.5 : 1,
                                       ),
                                     ),
-                                    child: selected
-                                        ? const Icon(
-                                            Icons.check_rounded,
-                                            color: Colors.white,
-                                            size: 20,
-                                          )
-                                        : null,
+                                    clipBehavior: Clip.antiAlias,
+                                    child: Stack(
+                                      children: [
+                                        Column(
+                                          children: [
+                                            Expanded(
+                                              child: Row(
+                                                children: [
+                                                  Expanded(child: Container(color: preset.primaryDark)),
+                                                  Expanded(child: Container(color: preset.primary)),
+                                                ],
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: Row(
+                                                children: [
+                                                  Expanded(child: Container(color: preset.secondary)),
+                                                  Expanded(child: Container(color: preset.lightContainer)),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (selected)
+                                          Center(
+                                            child: Container(
+                                              padding: const EdgeInsets.all(2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white.withValues(alpha: 0.9),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                Icons.check_rounded,
+                                                color: preset.primaryDark,
+                                                size: 16,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                   const SizedBox(height: 5),
                                   Text(
                                     preset.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 11,

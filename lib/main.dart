@@ -34,9 +34,12 @@ class TravelAlarmApp extends StatelessWidget {
             theme: AppTheme.buildLightTheme(state.settings.themeColorKey),
             builder: (context, child) {
               final mq = MediaQuery.of(context);
+              final systemScale = mq.textScaler.scale(1.0);
+              final effectiveScale =
+                  (systemScale * state.settings.fontScale).clamp(0.8, 2.2);
               return MediaQuery(
                 data: mq.copyWith(
-                  textScaler: TextScaler.linear(state.settings.fontScale),
+                  textScaler: TextScaler.linear(effectiveScale),
                 ),
                 child: child ?? const SizedBox.shrink(),
               );

@@ -45,14 +45,34 @@ class AppConstants {
       subtitle: 'Traditional twin alarm-clock hammer ringing',
     ),
     AlarmToneOption(
-      id: 'digital_futuristic',
-      name: 'Digital Futuristic',
-      subtitle: 'Sci-fi FM electronic sweep & arpeggio',
+      id: 'digital_watch_beep',
+      name: 'Digital Watch Beep',
+      subtitle: 'Crisp classic digital wristwatch wake-up pulse',
+      extension: 'mp3',
     ),
     AlarmToneOption(
-      id: 'orchestral_wake',
-      name: 'Orchestral Wake',
-      subtitle: 'Dramatic brass and string ensemble stabs',
+      id: 'twin_bell_ring',
+      name: 'Twin Bell Ring',
+      subtitle: 'Loud vintage desk bell ringing burst',
+      extension: 'mp3',
+    ),
+    AlarmToneOption(
+      id: 'retro_electronic',
+      name: 'Retro Electronic',
+      subtitle: 'Dual-tone retro digital alarm chirp',
+      extension: 'mp3',
+    ),
+    AlarmToneOption(
+      id: 'gentle_melody_chime',
+      name: 'Gentle Melody Chime',
+      subtitle: 'Warm melodic chime pattern for steady wake-ups',
+      extension: 'mp3',
+    ),
+    AlarmToneOption(
+      id: 'synth_bell_chime',
+      name: 'Synth Bell Chime',
+      subtitle: 'Bright layered synth arpeggio alarm chime',
+      extension: 'mp3',
     ),
     AlarmToneOption(
       id: 'marimba_alert',
@@ -63,21 +83,6 @@ class AppConstants {
       id: 'metallic_chime',
       name: 'Metallic Chime',
       subtitle: 'Clear, resonating tubular metallic strikes',
-    ),
-    AlarmToneOption(
-      id: 'drum_wake',
-      name: 'Drum Wake',
-      subtitle: 'Powerful rhythmic kick, snare & tom beat',
-    ),
-    AlarmToneOption(
-      id: 'air_horn',
-      name: 'Air Horn',
-      subtitle: 'Bold, attention-grabbing dual-reed horn blasts',
-    ),
-    AlarmToneOption(
-      id: 'heartbeat_alarm',
-      name: 'Heartbeat Alarm',
-      subtitle: 'Deep heartbeat rhythm with crisp alert pings',
     ),
     AlarmToneOption(
       id: 'birdsong_wake',
@@ -100,6 +105,15 @@ class AppConstants {
     }
     return defaultToneId;
   }
+
+  static String assetPathForTone(String id) {
+    final resolved = resolveToneId(id);
+    final tone = alarmTones.firstWhere(
+      (t) => t.id == resolved,
+      orElse: () => alarmTones.first,
+    );
+    return 'sounds/${tone.id}.${tone.extension}';
+  }
 }
 
 class AlarmToneOption {
@@ -107,9 +121,11 @@ class AlarmToneOption {
     required this.id,
     required this.name,
     required this.subtitle,
+    this.extension = 'wav',
   });
 
   final String id;
   final String name;
   final String subtitle;
+  final String extension;
 }

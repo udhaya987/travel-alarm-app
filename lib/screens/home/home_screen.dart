@@ -368,52 +368,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceSubtle,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.divider),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.my_location_rounded,
-                                color: AppColors.brandBlue,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Current location',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.onSurfaceMuted,
-                                      ),
-                                    ),
-                                    Text(
-                                      state.currentPosition != null
-                                          ? '${state.currentPosition!.latitude.toStringAsFixed(4)}, ${state.currentPosition!.longitude.toStringAsFixed(4)}'
-                                          : 'Acquiring GPS location...',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.onSurface,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
                         InkWell(
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
@@ -502,30 +456,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ),
                           ),
                         ),
-                        if (selected != null) ...[
-                          const SizedBox(height: 8),
-                          InkWell(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const MapSelectionScreen(),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              const Text(
+                                'Alarm distance',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.onSurfaceMuted,
+                                ),
                               ),
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                              child: Row(
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Icon(
-                                    Icons.pin_drop_rounded,
-                                    size: 15,
-                                    color: AppColors.primary,
+                                  Text(
+                                    state.settings.alarmDistanceMeters >= 1000
+                                        ? '${(state.settings.alarmDistanceMeters / 1000).toStringAsFixed(state.settings.alarmDistanceMeters % 1000 == 0 ? 0 : 1)} km'
+                                        : '${state.settings.alarmDistanceMeters} m',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
+                                  InkWell(
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const AlarmDistanceScreen(),
+                                      ),
+                                    ),
                                     child: Text(
-                                      '${selected.latitude.toStringAsFixed(4)}, ${selected.longitude.toStringAsFixed(4)} • Adjust on map',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      'Customize',
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -535,52 +505,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   ),
                                 ],
                               ),
-                            ),
+                            ],
                           ),
-                        ],
-                        const SizedBox(height: 14),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Alarm distance',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.onSurfaceMuted,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Text(
-                                  state.settings.alarmDistanceMeters >= 1000
-                                      ? '${(state.settings.alarmDistanceMeters / 1000).toStringAsFixed(state.settings.alarmDistanceMeters % 1000 == 0 ? 0 : 1)} km'
-                                      : '${state.settings.alarmDistanceMeters} m',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                InkWell(
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => const AlarmDistanceScreen(),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'Customize',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                         ),
                         const SizedBox(height: 8),
                         DistanceSelector(
@@ -627,9 +553,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Quick Destinations',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                        const Expanded(
+                          child: Text(
+                            'Quick Destinations',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                          ),
                         ),
                         TextButton(
                           onPressed: () => Navigator.of(context).push(
@@ -801,33 +729,71 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         top: BorderSide(color: AppColors.lavenderBorder),
                       ),
                     ),
-                    child: NavigationBar(
-                      height: 64,
-                      selectedIndex: _tabIndex,
-                      onDestinationSelected: (idx) =>
-                          setState(() => _tabIndex = idx),
-                      destinations: const [
-                        NavigationDestination(
-                          icon: Icon(Icons.bookmark_border_rounded),
-                          selectedIcon: Icon(Icons.bookmark_rounded),
-                          label: 'Saved Places',
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        child: Row(
+                          children: [
+                            for (final item in const [
+                              (0, 'Saved', Icons.bookmark_border_rounded, Icons.bookmark_rounded),
+                              (1, 'Home', Icons.home_outlined, Icons.home_rounded),
+                              (2, 'History', Icons.history_rounded, Icons.history_rounded),
+                              (3, 'Profile', Icons.person_outline_rounded, Icons.person_rounded),
+                            ])
+                              Expanded(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(16),
+                                  onTap: () => setState(() => _tabIndex = item.$1),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 4),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AnimatedContainer(
+                                          duration: const Duration(milliseconds: 160),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _tabIndex == item.$1
+                                                ? AppColors.lavenderContainer
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(999),
+                                          ),
+                                          child: Icon(
+                                            _tabIndex == item.$1 ? item.$4 : item.$3,
+                                            size: 22,
+                                            color: _tabIndex == item.$1
+                                                ? AppColors.primaryDark
+                                                : AppColors.textSecondary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          item.$2,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: _tabIndex == item.$1
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: _tabIndex == item.$1
+                                                ? AppColors.textPrimary
+                                                : AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                        NavigationDestination(
-                          icon: Icon(Icons.home_outlined),
-                          selectedIcon: Icon(Icons.home_rounded),
-                          label: 'Home',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.history_rounded),
-                          selectedIcon: Icon(Icons.history_rounded),
-                          label: 'History',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.person_outline_rounded),
-                          selectedIcon: Icon(Icons.person_rounded),
-                          label: 'Profile',
-                        ),
-                      ],
+                      ),
                     ),
                   ),
           ),

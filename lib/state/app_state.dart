@@ -456,6 +456,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setThemeColor(String key) =>
+      updateSettings(_settings.copyWith(themeColorKey: key));
+
   void selectDestination(Destination destination) {
     _selectedDestination = destination;
     _routeEstimate = null;

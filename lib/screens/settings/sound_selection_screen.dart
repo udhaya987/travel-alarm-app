@@ -140,15 +140,8 @@ class _SoundSelectionScreenState extends State<SoundSelectionScreen> {
                             children: [
                               Icon(Icons.volume_up_rounded, color: AppColors.primary, size: 20),
                               const SizedBox(width: 8),
-                              const Text('Volume', style: TextStyle(fontSize: 13)),
-                              Expanded(
-                                child: Slider(
-                                  value: s.alarmVolume,
-                                  min: 0.2,
-                                  max: 1.0,
-                                  onChanged: (v) =>
-                                      state.updateSettings(s.copyWith(alarmVolume: v)),
-                                ),
+                              const Expanded(
+                                child: Text('Volume', style: TextStyle(fontSize: 13)),
                               ),
                               Text(
                                 '${(s.alarmVolume * 100).round()}%',
@@ -158,6 +151,13 @@ class _SoundSelectionScreenState extends State<SoundSelectionScreen> {
                                 ),
                               ),
                             ],
+                          ),
+                          Slider(
+                            value: s.alarmVolume,
+                            min: 0.2,
+                            max: 1.0,
+                            onChanged: (v) =>
+                                state.updateSettings(s.copyWith(alarmVolume: v)),
                           ),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,

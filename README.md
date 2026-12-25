@@ -7,7 +7,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-2.2.6%20(Build%2044)-005EB2?style=flat-square" alt="Version 2.2.6 Build 44" />
+    <img src="https://img.shields.io/badge/Version-2.2.7%20(Build%2045)-005EB2?style=flat-square" alt="Version 2.2.7 Build 45" />
     <img src="https://img.shields.io/badge/Platform-Android%207.0%2B-006E2F?style=flat-square" alt="Android 7.0+" />
     <img src="https://img.shields.io/badge/Flutter-3.x%20%7C%20Dart-2589F5?style=flat-square" alt="Flutter & Dart" />
     <img src="https://img.shields.io/badge/Maps-OpenStreetMap%20%2B%20OSRM-005EB2?style=flat-square" alt="OpenStreetMap & OSRM" />
@@ -15,7 +15,7 @@
 
   <p>
     <a href="https://udhaya987.github.io/travel-alarm-app/"><strong>Download Page</strong></a> •
-    <a href="https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk"><strong>Direct Release APK (54.5 MB)</strong></a> •
+    <a href="https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk"><strong>Direct Release APK (57.0 MB)</strong></a> •
     <a href="https://travel-alarm-app.vercel.app/"><strong>Web App (Vercel)</strong></a>
   </p>
 </div>
@@ -47,7 +47,7 @@
 - **Adjustable Wake-Up Radius (`lib/screens/destination/alarm_distance_screen.dart`):** Quick presets (`100 m`, `250 m`, `500 m`, `750 m`, `1.0 km`, `2.0 km`) and custom radius support (`50 m` – `5000 m`).
 
 ### Alarm Audio, Haptics & Voice
-- **10 Built-in Original Alarm Tones (`assets/sounds/`):** `Classic Mechanical Bell`, `Digital Futuristic`, `Orchestral Wake`, `Marimba Alert`, `Metallic Chime`, `Drum Wake`, `Air Horn`, `Heartbeat Alarm`, `Birdsong Wake`, and `Industrial Siren`.
+- **10 Built-in Original Alarm Tones (`assets/sounds/`):** `Classic Mechanical Bell`, `Digital Watch Beep`, `Twin Bell Ring`, `Retro Electronic`, `Gentle Melody Chime`, `Synth Bell Chime`, `Marimba Alert`, `Metallic Chime`, `Birdsong Wake`, and `Industrial Siren`.
 - **Custom Ringtone from Phone (`lib/screens/settings/sound_selection_screen.dart`):** Browse internal storage via `file_picker` (`MP3`, `WAV`, `OGG`, `M4A`), copy into app documents storage for persistent access across restarts, preview, and play automatically during alarm triggers with graceful fallback if a file becomes unavailable.
 - **Exclusive Bluetooth Audio Routing (`lib/services/alarm_service.dart`, `MainActivity.kt`):** Detects connected classic Bluetooth A2DP/SCO and BLE audio output devices via `AudioManager` / `AudioDeviceCallback` and routes alarm audio exclusively to Bluetooth when connected, automatically falling back to the phone speaker if disconnected.
 - **Vibration & Voice Announcements:** Simultaneous repeating vibration loop (`vibration`) and Android `TextToSpeech` voice wake-up announcements (`"Wake up! Your destination is approaching!"`).
@@ -57,7 +57,7 @@
 - **Onboarding & User Profile (`lib/screens/onboarding/`, `lib/screens/profile/`):** Optional name setup, Home and College/Work saved places (searchable or pinned on map), and completed journey counter.
 - **Saved Destinations & Journey History (`lib/screens/destination/saved_destinations_screen.dart`, `lib/screens/history/journey_history_screen.dart`):** One-tap destination reuse and persisted trip history (`SharedPreferences`).
 - **Responsive Navigation (`lib/screens/home/home_screen.dart`):** 4-tab bottom `NavigationBar` (`Saved Places`, `Home`, `History`, `Profile`) in portrait mode, switching automatically to a left `NavigationRail` in landscape mode, with back-to-Home and double-back-to-exit (`PopScope`).
-- **Appearance Customization (`lib/core/theme/app_colors.dart`, `lib/screens/settings/settings_screen.dart`):** 16 circular theme colour presets (including `DestAlert Blue`, `Ocean Teal`, `Royal Indigo`, `Emerald`, `Sunset Coral`, `Rose Pink`, `Sky Blue`, `Lavender`, `Midnight Blue`, `Rose Gold`, `Aqua`, `Deep Purple`, `Burgundy`, `Slate Grey`, `Soft Pink`, and `Forest Green`) plus 4 font-scale presets (`Small`, `Normal`, `Large`, `Extra Large`).
+- **Appearance Customization (`lib/core/theme/app_colors.dart`, `lib/screens/settings/accent_theme_screen.dart`, `lib/screens/settings/settings_screen.dart`):** 8 3-colour theme presets (`Ocean`, `Crimson`, `Violet`, `Sage`, `Amber`, `Rose`, `Vanilla Gold`, `Mono`) plus an interactive **Color Studio** (Hue/Saturation color wheel, Saturation & Lightness sliders, and `Roll color`) and 4 font-scale presets (`Small`, `Normal`, `Large`, `Extra Large`) that compose cleanly with system font scaling (80%–200%).
 - **Update Checker (`lib/services/update_service.dart`, `lib/screens/updates/app_update_screen.dart`):** Checks `releases/manifest.json` over HTTPS with SHA-256 verification and links directly to the release download page.
 
 ---
@@ -145,11 +145,11 @@ alarm app/
 ## Download & Installation
 
 - **GitHub Pages Download Page:** https://udhaya987.github.io/travel-alarm-app/
-- **Direct Release APK (`v2.2.6`, Build `44`, `54.5 MB`):** https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk
+- **Direct Release APK (`v2.2.7`, Build `45`, `57.0 MB`):** https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk
 - **Release Metadata:** [`docs/releases/manifest.json`](docs/releases/manifest.json)
-- **APK SHA-256:** `1183ae6cdb4b89112a01c285408c0554c0bddee6bc7de5089e574289aed97eca`
+- **APK SHA-256:** `44e36fabba2d17c82f20a7340dd8627d9b33d9928a21a41a5a79da2e75f84257`
 
-> **Note:** If you previously installed an older debug-signed build (`v2.1.x` or earlier), uninstall it once before installing `v2.2.6+44` so Android accepts the dedicated release signing certificate.
+> **Note:** If you previously installed an older debug-signed build (`v2.1.x` or earlier), uninstall it once before installing `v2.2.7+45` so Android accepts the dedicated release signing certificate.
 
 ### Build from Source
 
@@ -181,7 +181,7 @@ Automated tests are located in [`test/travel_alarm_test.dart`](test/travel_alarm
 flutter test --no-pub
 ```
 
-Verified automated coverage (**17 / 17 tests passing** on `v2.2.6+44`):
+Verified automated coverage (**19 / 19 tests passing** on `v2.2.7+45`):
 - Haversine distance calculations, coordinate validation, accuracy rejection (`> 100 m`), 2-fix hysteresis, smart distance suggestions, and route polyline off-route detection (`DistanceService`).
 - Distance/duration formatting, `RouteEstimate` arrival timestamps, `JourneyRecord` & `AlarmSettings` JSON round-trips, and semantic version comparisons.
 - Widget rendering and navigation for `TravelAlarmLogo`, `DistanceSelector`, `JourneyProgressGauge`, `AlarmTriggerScreen` (`Stop` / `Snooze`), `HomeScreen`, `LiveTrackingScreen` (`Stop` confirmation), and `SoundSelectionScreen` (all 10 built-in tones).

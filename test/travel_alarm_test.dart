@@ -14,6 +14,7 @@ import 'package:travel_alarm_app/screens/destination/saved_destinations_screen.d
 import 'package:travel_alarm_app/screens/home/home_screen.dart';
 import 'package:travel_alarm_app/screens/profile/user_profile_screen.dart';
 import 'package:travel_alarm_app/screens/settings/about_screen.dart';
+import 'package:travel_alarm_app/screens/settings/accent_theme_screen.dart';
 import 'package:travel_alarm_app/screens/settings/settings_screen.dart';
 import 'package:travel_alarm_app/screens/settings/sound_selection_screen.dart';
 import 'package:travel_alarm_app/screens/tracking/journey_confirmation_screen.dart';
@@ -199,17 +200,17 @@ void main() {
 
       const settings = AlarmSettings(
         alarmDistanceMeters: 750,
-        toneId: 'digital_futuristic',
+        toneId: 'digital_watch_beep',
         voiceAnnouncementEnabled: false,
         fontScale: 1.15,
-        themeColorKey: 'teal',
+        themeColorKey: 'sage',
       );
       final restoredSettings = AlarmSettings.fromJson(settings.toJson());
       expect(restoredSettings.alarmDistanceMeters, 750);
-      expect(restoredSettings.toneId, 'digital_futuristic');
+      expect(restoredSettings.toneId, 'digital_watch_beep');
       expect(restoredSettings.voiceAnnouncementEnabled, isFalse);
       expect(restoredSettings.fontScale, 1.15);
-      expect(restoredSettings.themeColorKey, 'teal');
+      expect(restoredSettings.themeColorKey, 'sage');
     });
 
     test('compares semantic versions and build numbers accurately', () {
@@ -317,8 +318,8 @@ void main() {
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('Voice Announcement'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('Theme Colour'), 200);
-      expect(find.text('Theme Colour'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Accent & Theme Colour'), 200);
+      expect(find.text('Accent & Theme Colour'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Font Size'), 200);
       expect(find.text('Font Size'), findsOneWidget);
 
@@ -446,7 +447,16 @@ void main() {
 
       expect(find.text('10 ORIGINAL ALARM SOUNDS'), findsOneWidget);
       expect(find.text('Classic Mechanical Bell'), findsOneWidget);
+      expect(AppConstants.assetPathForTone('digital_watch_beep'), 'sounds/digital_watch_beep.mp3');
+      expect(AppConstants.assetPathForTone('classic_mechanical_bell'), 'sounds/classic_mechanical_bell.wav');
       expect(find.text('Test Selected Alarm'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Digital Watch Beep'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Digital Watch Beep'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text('Industrial Siren'),
@@ -511,5 +521,40 @@ void main() {
       expect(state.journeyStatus, JourneyStatus.idle);
       expect(state.navigationState, NavigationTrackingState.manuallyStopped);
     });
+  });
+
+  group('Responsive Layout & Font Scaling (80%-200%)', () {
+    for (final scale in [0.8, 2.0]) {
+      testWidgets('Core screens render cleanly without overflow at ${(scale * 100).round()}% font scale',
+          (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final state = AppState();
+        for (final screen in [
+          const HomeScreen(),
+          const SettingsScreen(),
+          const AccentThemeScreen(),
+          const SoundSelectionScreen(),
+          const AlarmTriggerScreen(),
+        ]) {
+          await tester.pumpWidget(
+            ChangeNotifierProvider<AppState>.value(
+              value: state,
+              child: MediaQuery(
+                data: MediaQueryData(
+                  size: const Size(320, 640),
+                  textScaler: TextScaler.linear(scale),
+                ),
+                child: MaterialApp(home: screen),
+              ),
+            ),
+          );
+          await tester.pump();
+        }
+      });
+    }
   });
 }

@@ -326,7 +326,7 @@ class AlarmService {
     final fallbackId = toneId == AppConstants.customToneId
         ? AppConstants.defaultToneId
         : AppConstants.resolveToneId(toneId);
-    return AssetSource('sounds/$fallbackId.wav');
+    return AssetSource(AppConstants.assetPathForTone(fallbackId));
   }
 
   Future<void> _playAssetTone(
