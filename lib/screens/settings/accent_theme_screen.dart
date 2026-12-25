@@ -275,44 +275,20 @@ class _AccentThemeScreenState extends State<AccentThemeScreen> {
           ),
           const SizedBox(height: 24),
 
-          // Color Studio
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Color studio',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Drag the dial to choose hue and saturation',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () => _rollRandomColor(state),
+              icon: const Icon(Icons.casino_outlined, size: 18),
+              label: const Text('Roll color'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.divider),
+                shape: const StadiumBorder(),
               ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () => _rollRandomColor(state),
-                icon: const Icon(Icons.casino_outlined, size: 18),
-                label: const Text('Roll color'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
-                  side: const BorderSide(color: AppColors.divider),
-                  shape: const StadiumBorder(),
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: 16),
 

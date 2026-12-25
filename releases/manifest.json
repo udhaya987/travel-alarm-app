@@ -1,11 +1,11 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.2.7",
-  "build_number": 45,
+  "latest_version": "2.2.8",
+  "build_number": 46,
   "minimum_supported_version": "1.0.0",
   "release_date": "2026-12-25",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "44e36fabba2d17c82f20a7340dd8627d9b33d9928a21a41a5a79da2e75f84257",
+  "sha256": "58e35ab864380403ae0740ea91ba29aac69bd185248247dad53ee0ef645223bc",
   "file_size": "57.0 MB",
   "force_update": false,
   "release_notes": [
