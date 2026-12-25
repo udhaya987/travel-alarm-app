@@ -21,7 +21,9 @@ class BackgroundTrackingService {
 
   static Future<void> initialize() async {
     if (_configured || kIsWeb) return;
-    await NotificationService.instance.initialize();
+    try {
+      await NotificationService.instance.initialize();
+    } catch (_) {}
     await _service.configure(
       androidConfiguration: AndroidConfiguration(
         onStart: onStart,

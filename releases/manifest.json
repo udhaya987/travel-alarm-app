@@ -1,16 +1,16 @@
 {
   "app_name": "DestAlert",
-  "latest_version": "2.2.5",
-  "build_number": 43,
+  "latest_version": "2.2.6",
+  "build_number": 44,
   "minimum_supported_version": "1.0.0",
-  "release_date": "2026-12-23",
+  "release_date": "2026-12-25",
   "download_url": "https://udhaya987.github.io/travel-alarm-app/releases/travel-alarm.apk",
-  "sha256": "e4d89899ece275071b018e314caee961d49d067f3887c4db6c4634f0f244d72d",
+  "sha256": "1183ae6cdb4b89112a01c285408c0554c0bddee6bc7de5089e574289aed97eca",
   "file_size": "54.5 MB",
   "force_update": false,
   "release_notes": [
-    "Fixed background FlutterEngine startup handshake (serviceReady) and persisted active journey before service boot so startMonitoring is never dropped",
-    "Added PowerManager PARTIAL_WAKE_LOCK and background Bluetooth/TTS fallback in DestalertNavNotifPlugin for reliable screen-off tracking and wake-up alarms",
-    "Fixed adaptive launcher icon Bitmap rendering in Android navigation notifications and added FLAG_ACTIVITY_NEW_TASK to notification PendingIntents"
+    "Fixed release-build R8 resource shrinking of @drawable/ic_stat_arrivio and custom notification layouts via android/app/src/main/res/raw/keep.xml",
+    "Added safe fallback in NotificationService.initialize() and BackgroundTrackingService.initialize() so notification icon resolution never blocks foreground service startup",
+    "Verified live on physical Android device (I2405, Android SDK 37) with screen-off PARTIAL_WAKE_LOCK, foreground location service, and ongoing notification ID 888"
   ]
 }

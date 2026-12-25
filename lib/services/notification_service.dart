@@ -38,14 +38,29 @@ class NotificationService {
 
     const androidInit = AndroidInitializationSettings('@drawable/ic_stat_arrivio');
     const initSettings = InitializationSettings(android: androidInit);
-    await _plugin.initialize(
-      initSettings,
-      onDidReceiveNotificationResponse: (details) {
-        if (details.actionId == 'exit_nav') {
-          _exitNavController.add(null);
-        }
-      },
-    );
+    try {
+      await _plugin.initialize(
+        initSettings,
+        onDidReceiveNotificationResponse: (details) {
+          if (details.actionId == 'exit_nav') {
+            _exitNavController.add(null);
+          }
+        },
+      );
+    } catch (_) {
+      try {
+        await _plugin.initialize(
+          const InitializationSettings(
+            android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          ),
+          onDidReceiveNotificationResponse: (details) {
+            if (details.actionId == 'exit_nav') {
+              _exitNavController.add(null);
+            }
+          },
+        );
+      } catch (_) {}
+    }
 
     final androidPlugin =
         _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
